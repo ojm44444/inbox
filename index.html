@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="1795991927">
+<html lang="en" data-build="1795992167">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -2226,7 +2226,12 @@ function slackLoad(ch, thread) {
   var k = ch + (thread ? ':' + thread : '');
   if (slackLoad.p[k]) return; slackLoad.p[k] = true; if (!SL.hist[k]) { var c = tlRead('sh-' + k); if (c) { SL.hist[k] = c; render(); slackScroll(); } }
   api('slackHistory', { channel:ch, thread:thread || '' }).then(function (r) { SL.hist[k] = r; if (!r.error) tlSave('sh-' + k, r); slackLoad.p[k] = false; render(); slackScroll(); })
-    .catch(function (e) { SL.hist[k] = { error:e.message }; slackLoad.p[k] = false; render(); });
+    .catch(function (e) {
+      // Slack hiccuped (it rate limits): keep what is on screen rather than emptying it.
+      var had = SL.hist[k] && SL.hist[k].messages && SL.hist[k].messages.length;
+      if (!had) SL.hist[k] = { error:e.message };
+      slackLoad.p[k] = false; render();
+    });
 }
 slackLoad.p = {};
 function slackScroll() { setTimeout(function () { var b = document.querySelector('.slmsgs'), m = b && b.querySelector('.slmsg.hl'); if (b && !SL.keepScroll) { if (m) m.scrollIntoView({ block:'center' }); else b.scrollTop = b.scrollHeight; } SL.keepScroll = false; }, 20); }
@@ -2319,7 +2324,7 @@ setInterval(function () {
   if (!ch || document.activeElement && document.activeElement.id === 'slbox' && document.activeElement.value) return;
   var b = document.querySelector('.slmsgs'); SL.keepScroll = b && b.scrollHeight - b.scrollTop - b.clientHeight > 80;
   slackLoad(ch, th);
-}, 8000);
+}, 12000);
 
 // The badges: what has come in, and what he has read in Slack itself. Six conversations a go,
 // so one round trip stays quick: the open one, anything unread, then the newest.
