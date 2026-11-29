@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="1795993904">
+<html lang="en" data-build="1795993978">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -2991,7 +2991,7 @@ function tasksView() {
   var r = S.data.reminders || [], G = remGroups(), mails = pileList('todo');
   var own = (S.data.tasks || []).filter(function (x) { return !x.done; });
   // What he said he would do, on the same page as the rest of it (Owen, 29 Nov: "reminders and tasks and 'I said I'll do x'").
-  var prom = pileList('promised');
+  var prom = pileList('promise');
   var notes = (TV.notes || []).filter(function (n) { return n.list !== 'Recently Deleted'; });
   var h = '<main class="home tasksv">' + tabs() + '<div class="tvhead"><div><h1>Tasks</h1><div class="sub">Your Reminders and your to-do notes in one place. ' + macStatus() + '</div></div>' + (TV.pend ? '<button class="btn sm" onclick="tvUndo()">Undo</button>' : '') + '</div>'
     + qaForm()
