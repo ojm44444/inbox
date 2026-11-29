@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="1795981670">
+<html lang="en" data-build="1795983187">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -420,6 +420,8 @@ kbd { font:11px Inter,sans-serif; color:var(--faint); border:1px solid var(--lin
 .lbline { display:flex; gap:6px; align-items:flex-start; margin-top:6px; font-size:12.5px; color:var(--dim); line-height:1.45; }
 .lbline svg { flex:none; width:13px; height:13px; margin-top:2px; color:var(--accent, #8b7cf6); }
 .strip { display:flex; gap:8px; flex-wrap:wrap; margin:-8px 0 20px; }
+.strip.tabstrip { margin:-14px 0 20px; }
+.strip.tabstrip .ichip { font-size:12px; padding:3px 10px; }
 .ichip { display:inline-flex; align-items:center; gap:7px; border:1px solid var(--line2); background:var(--panel); border-radius:20px; padding:5px 12px; color:var(--dim); cursor:pointer; font-size:12.5px; }
 .ichip b { color:var(--text); font-weight:650; }
 .ichip.on { border-color:var(--text); color:var(--text); }
@@ -902,7 +904,7 @@ var I = {
 };
 I.reply = PILE_ICON.reply;
 var S = { token:'', key:'', data:null, view:'home', open:null, sel:{}, drafts:{}, threads:{}, openIssue:{}, busy:'', loading:true, refreshing:false, phoneOpen:false,
-  f:{ q:'', unread:true, unreadAll:false, chat:'', acct:'' } };
+  f:{ q:'', unread:true, unreadAll:false, chat:'', acct:'', tab:(function () { try { var v = localStorage.getItem('inboxTab'); return v === null ? 'primary' : v; } catch (e) { return 'primary'; } })() } };
 
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
 function ago(at) { var m = (Date.now() - Date.parse(at)) / 60000; if (m < 60) return Math.max(1, Math.floor(m)) + 'm'; if (m < 1440) return Math.floor(m / 60) + 'h'; return Math.floor(m / 1440) + 'd'; }
@@ -966,12 +968,17 @@ function send1(op, args) {
 // :tada: style codes, so Slack rows read like Slack.
 function emo(t) { return String(t == null ? '' : t).replace(/:([a-z_][a-z0-9_+\-]*):/g, function (m, n) { return EMO[n] || m; }); }
 function isRead(e) { return !!e.gmail_read || (e.status && e.status !== 'open'); }
-// One number here, every unread email in the inbox, and it is Gmail's number added up: on 29 Nov
-// 2026 Gmail showed Owen 22, 15 and 7 across Primary, Promotions and Updates and this page showed
-// 44. Gmail's tabs are NOT split out here. Checked that day: Gmail's own tabs disagree with Gmail's
-// own labels on this account (12 emails labelled CATEGORY_UPDATES sit in its Primary tab), and
-// nothing in the API says which tab a thread is really shown on, so a split here would be wrong.
-// The tab IS saved on each email (gmail_tab) for later, it just does not drive anything.
+// Gmail's tabs, mirrored. The page opens on Primary, the same as Gmail does, so the number here is
+// Gmail's number. Checked against Gmail's OWN counters on 29 Nov 2026 (labels.get threadsUnread):
+// Gmail said Primary 11, Promotions 15, Updates 12, inbox 37, and this page said 11, 15, 11, 37.
+// Gmail's web page can show a thread on a different tab from the one its own label says (two
+// emails with byte-identical labels, one in his Updates tab and one in his Primary list), and
+// nothing in the API exposes that, so the labels are what this follows: they are Gmail's own
+// answer, and they are what Gmail's own counters add up to. 'All' is every unread in the inbox.
+var TABS = [['primary', 'Primary'], ['updates', 'Updates'], ['promotions', 'Promos'], ['social', 'Social'], ['forums', 'Forums']];
+function tabOf(e) { return inMail(e) ? (e.gmail_tab || 'primary') : 'primary'; }
+function tabOk(e) { return !S.f.tab || tabOf(e) === S.f.tab; }
+function setTab(t) { S.f.tab = t; try { localStorage.setItem('inboxTab', t); } catch (e) {} render(); }
 // All mail is the Gmail-like view: everything, read and unread. The piles stay unread-first.
 function uRead() { return S.view === 'all' ? !!S.f.unreadAll : !!S.f.unread; }
 function uKey() { return S.view === 'all' ? 'unreadAll' : 'unread'; }
@@ -995,6 +1002,7 @@ function matches(g) {
   if (S.view === 'all' && !g.items.some(inMail)) return false;
   if (S.f.chat && g.chat !== S.f.chat) return false;
   if (S.f.acct && !g.items.some(function (e) { return (e.account || 'personal') === S.f.acct; })) return false;
+  if (S.f.tab && !g.items.some(tabOk)) return false;
   if (!(!S.f.plat || g.items.some(function (e) { return (e.account === 'slack') === (S.f.plat === 'slack'); }))) return false;
   if (!S.f.q) return true;
   var q = S.f.q.toLowerCase();
@@ -1022,8 +1030,8 @@ function pileList(p) {
 // Gmail counts unread INCOMING mail. His chases are emails he sent, so they never count here
 // (Owen, 23 Nov: Gmail said 14, the page said 42).
 function inMail(e) { return e.kind === 'in'; }
-function acctUnread(a) { return ((S.data && S.data.emails) || []).filter(function (e) { return inMail(e) && (e.account || 'personal') === a && !isRead(e); }).length; }
-function unreadCount(p) { return groups().filter(function (g) { return (p === 'all' ? g.items.some(inMail) : g.pile === p) && (!S.f.acct || g.items.some(function (e) { return (e.account || 'personal') === S.f.acct; })) && (!S.f.plat || g.items.some(function (e) { return (e.account === 'slack') === (S.f.plat === 'slack'); })); }).reduce(function (s, g) { return s + g.unread.filter(p === 'all' ? inMail : function () { return true; }).length; }, 0); }
+function acctUnread(a) { return ((S.data && S.data.emails) || []).filter(function (e) { return inMail(e) && tabOk(e) && (e.account || 'personal') === a && !isRead(e); }).length; }
+function unreadCount(p) { return groups().filter(function (g) { return (p === 'all' ? g.items.some(inMail) : g.pile === p) && (!S.f.acct || g.items.some(function (e) { return (e.account || 'personal') === S.f.acct; })) && (!S.f.plat || g.items.some(function (e) { return (e.account === 'slack') === (S.f.plat === 'slack'); })); }).reduce(function (s, g) { return s + g.unread.filter(p === 'all' ? function (e) { return inMail(e) && tabOk(e); } : tabOk).length; }, 0); }
 function current() { return groups().filter(function (g) { return g.id === S.open; })[0] || null; }
 function pileOf(k) { return PILES.filter(function (p) { return p.key === k; })[0] || PILES[1]; }
 
@@ -1854,10 +1862,17 @@ function reviewSave(id, decision, note) {
 function reviewNote() { var t = ((document.getElementById('rvgeneral') || {}).value || '').trim(); if (!t) return; reviewSave('note-' + Date.now(), 'note', t); }
 
 function inboxStrip() {
-  var by = {}; ((S.data && S.data.emails) || []).forEach(function (e) { if (inMail(e) && !isRead(e)) by[e.account || 'personal'] = (by[e.account || 'personal'] || 0) + 1; });
+  var em = ((S.data && S.data.emails) || []);
+  var by = {}; em.forEach(function (e) { if (inMail(e) && !isRead(e) && tabOk(e)) by[e.account || 'personal'] = (by[e.account || 'personal'] || 0) + 1; });
+  var here = em.filter(function (e) { return inMail(e) && !isRead(e) && (!S.f.acct || (e.account || 'personal') === S.f.acct); });
+  var tb = {}; here.forEach(function (e) { tb[tabOf(e)] = (tb[tabOf(e)] || 0) + 1; });
+  var tabs = TABS.filter(function (t) { return t[0] === 'primary' || tb[t[0]] || S.f.tab === t[0]; });
   return '<div class="strip"><button class="ichip' + (!S.f.acct ? ' on' : '') + '" onclick="openInbox(\'\')">All inboxes</button>' + Object.keys(ACCOUNTS).map(function (a) {
     return '<button class="ichip' + (S.f.acct === a ? ' on' : '') + '" style="--c:' + ACCOUNTS[a].color + '" onclick="openInbox(\'' + a + '\')"><span class="dot" style="background:' + ACCOUNTS[a].color + '"></span>' + ACCOUNTS[a].label + '<b>' + (by[a] || 0) + '</b></button>';
-  }).join('') + '</div>';
+  }).join('') + '</div>'
+  + '<div class="strip tabstrip">' + tabs.map(function (t) {
+    return '<button class="ichip' + (S.f.tab === t[0] ? ' on' : '') + '" onclick="setTab(\'' + t[0] + '\')">' + t[1] + '<b>' + (tb[t[0]] || 0) + '</b></button>';
+  }).join('') + '<button class="ichip' + (!S.f.tab ? ' on' : '') + '" onclick="setTab(\'\')">All<b>' + here.length + '</b></button></div>';
 }
 // ---- Ask your inbox ----
 function askBar() {
