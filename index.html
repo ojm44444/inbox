@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="1795985700">
+<html lang="en" data-build="1795985967">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -976,11 +976,28 @@ function isRead(e) { return !!e.gmail_read || (e.status && e.status !== 'open');
 // nothing in the API exposes that, so the labels are what this follows: they are Gmail's own
 // answer, and they are what Gmail's own counters add up to. 'All' is every unread in the inbox.
 var TABS = [['primary', 'Primary'], ['updates', 'Updates'], ['promotions', 'Promos'], ['social', 'Social'], ['forums', 'Forums']];
-function tabOf(e) { return inMail(e) ? (e.gmail_tab || 'primary') : 'primary'; }
+// Which tabs each inbox actually HAS, read off his own Gmail on 29 Nov 2026. Gmail only splits out
+// the tabs you have switched on: mail in a category whose tab is off shows in Primary. songdrafts
+// has no Updates tab, so its Updates mail sits in Primary there (checked: 3 + 7 = the 10 unread
+// rows Gmail showed). RideTandem has tabs off altogether, so it gets no tab row and no filtering
+// (Gmail says Inbox 16, the page says 16). Change a tab in Gmail and this line needs changing too.
+var TABS_ON = { personal: ['updates', 'promotions', 'social'], tez: ['updates', 'promotions', 'social'], omellette: ['updates', 'promotions', 'social'], songdrafts: ['promotions', 'social'], rt: [] };
+function tabsOn(a) { var v = TABS_ON[a]; return v || ['updates', 'promotions', 'social']; }
+function tabOf(e) {
+  if (!inMail(e)) return 'primary';
+  var t = e.gmail_tab || 'primary';
+  return (t === 'primary' || tabsOn(e.account || 'personal').indexOf(t) >= 0) ? t : 'primary';
+}
+function tabsHere() {
+  var on = {};
+  (S.f.acct ? [S.f.acct] : Object.keys(ACCOUNTS)).forEach(function (a) { tabsOn(a).forEach(function (t) { on[t] = true; }); });
+  return TABS.filter(function (t) { return t[0] !== 'primary' && on[t[0]]; });
+}
 function tabOk(e) { return !S.f.tab || tabOf(e) === S.f.tab; }
-// Tabs belong to the inbox, like Gmail: All mail only. The piles (Reply, Learn, Noise, Chase)
-// are his own sorting and must never be cut down by a Gmail tab, which emptied them on 29 Nov.
-function tabView() { return S.view === 'all'; }
+// Tabs belong to the inbox, like Gmail: All mail only, and only where that inbox has tabs at all.
+// The piles (Reply, Learn, Noise, Chase) are his own sorting and must never be cut down by a Gmail
+// tab, which emptied them on 29 Nov.
+function tabView() { return S.view === 'all' && tabsHere().length > 0; }
 function setTab(t) { S.f.tab = t; try { localStorage.setItem('inboxTab', t); } catch (e) {} render(); }
 // All mail is the Gmail-like view: everything, read and unread. The piles stay unread-first.
 function uRead() { return S.view === 'all' ? !!S.f.unreadAll : !!S.f.unread; }
@@ -1876,7 +1893,7 @@ function inboxStrip() {
 function tabBar() {
   var here = ((S.data && S.data.emails) || []).filter(function (e) { return inMail(e) && !isRead(e) && (!S.f.acct || (e.account || 'personal') === S.f.acct); });
   var tb = {}; here.forEach(function (e) { tb[tabOf(e)] = (tb[tabOf(e)] || 0) + 1; });
-  return '<div class="chips acctbar tabbar">' + TABS.filter(function (t) { return t[0] === 'primary' || tb[t[0]] || S.f.tab === t[0]; }).map(function (t) {
+  return '<div class="chips acctbar tabbar">' + [['primary', 'Primary']].concat(tabsHere()).filter(function (t) { return t[0] === 'primary' || tb[t[0]] || S.f.tab === t[0]; }).map(function (t) {
     return '<button class="achip' + (S.f.tab === t[0] ? ' on' : '') + '" onclick="setTab(\'' + t[0] + '\')">' + t[1] + (tb[t[0]] ? '<b>' + tb[t[0]] + '</b>' : '') + '</button>';
   }).join('') + '<button class="achip' + (!S.f.tab ? ' on' : '') + '" onclick="setTab(\'\')">All' + (here.length ? '<b>' + here.length + '</b>' : '') + '</button></div>';
 }
