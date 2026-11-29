@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="1795983544">
+<html lang="en" data-build="1795985700">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -978,6 +978,9 @@ function isRead(e) { return !!e.gmail_read || (e.status && e.status !== 'open');
 var TABS = [['primary', 'Primary'], ['updates', 'Updates'], ['promotions', 'Promos'], ['social', 'Social'], ['forums', 'Forums']];
 function tabOf(e) { return inMail(e) ? (e.gmail_tab || 'primary') : 'primary'; }
 function tabOk(e) { return !S.f.tab || tabOf(e) === S.f.tab; }
+// Tabs belong to the inbox, like Gmail: All mail only. The piles (Reply, Learn, Noise, Chase)
+// are his own sorting and must never be cut down by a Gmail tab, which emptied them on 29 Nov.
+function tabView() { return S.view === 'all'; }
 function setTab(t) { S.f.tab = t; try { localStorage.setItem('inboxTab', t); } catch (e) {} render(); }
 // All mail is the Gmail-like view: everything, read and unread. The piles stay unread-first.
 function uRead() { return S.view === 'all' ? !!S.f.unreadAll : !!S.f.unread; }
@@ -1002,7 +1005,7 @@ function matches(g) {
   if (S.view === 'all' && !g.items.some(inMail)) return false;
   if (S.f.chat && g.chat !== S.f.chat) return false;
   if (S.f.acct && !g.items.some(function (e) { return (e.account || 'personal') === S.f.acct; })) return false;
-  if (S.f.tab && !g.items.some(tabOk)) return false;
+  if (tabView() && S.f.tab && !g.items.some(tabOk)) return false;
   if (!(!S.f.plat || g.items.some(function (e) { return (e.account === 'slack') === (S.f.plat === 'slack'); }))) return false;
   if (!S.f.q) return true;
   var q = S.f.q.toLowerCase();
@@ -1030,8 +1033,8 @@ function pileList(p) {
 // Gmail counts unread INCOMING mail. His chases are emails he sent, so they never count here
 // (Owen, 23 Nov: Gmail said 14, the page said 42).
 function inMail(e) { return e.kind === 'in'; }
-function acctUnread(a) { return ((S.data && S.data.emails) || []).filter(function (e) { return inMail(e) && tabOk(e) && (e.account || 'personal') === a && !isRead(e); }).length; }
-function unreadCount(p) { return groups().filter(function (g) { return (p === 'all' ? g.items.some(inMail) : g.pile === p) && (!S.f.acct || g.items.some(function (e) { return (e.account || 'personal') === S.f.acct; })) && (!S.f.plat || g.items.some(function (e) { return (e.account === 'slack') === (S.f.plat === 'slack'); })); }).reduce(function (s, g) { return s + g.unread.filter(p === 'all' ? function (e) { return inMail(e) && tabOk(e); } : tabOk).length; }, 0); }
+function acctUnread(a) { return ((S.data && S.data.emails) || []).filter(function (e) { return inMail(e) && (!tabView() || tabOk(e)) && (e.account || 'personal') === a && !isRead(e); }).length; }
+function unreadCount(p) { return groups().filter(function (g) { return (p === 'all' ? g.items.some(inMail) : g.pile === p) && (!S.f.acct || g.items.some(function (e) { return (e.account || 'personal') === S.f.acct; })) && (!S.f.plat || g.items.some(function (e) { return (e.account === 'slack') === (S.f.plat === 'slack'); })); }).reduce(function (s, g) { return s + g.unread.filter(p === 'all' ? function (e) { return inMail(e) && tabOk(e); } : function () { return true; }).length; }, 0); }
 function current() { return groups().filter(function (g) { return g.id === S.open; })[0] || null; }
 function pileOf(k) { return PILES.filter(function (p) { return p.key === k; })[0] || PILES[1]; }
 
@@ -2898,7 +2901,7 @@ function list() {
     + '</div><div class="chips acctbar"><button class="achip' + (!S.f.acct ? ' on' : '') + '" onclick="setF(\'acct\',\'\')">All inboxes</button>'
     + Object.keys(ACCOUNTS).map(function (a) { var n = acctUnread(a); return '<button class="achip' + (S.f.acct === a ? ' on' : '') + '" style="--c:' + ACCOUNTS[a].color + '" onclick="setF(\'acct\',\'' + a + '\')"><span class="dot" style="background:' + ACCOUNTS[a].color + '"></span>' + ACCOUNTS[a].label + (n ? '<b>' + n + '</b>' : '') + '</button>'; }).join('')
 
-    + '<select class="fsel" onchange="setF(\'chat\',this.value)"><option value="">Any project</option>' + chats.map(function (c) { return '<option value="' + esc(c) + '"' + (S.f.chat === c ? ' selected' : '') + '>' + esc(chatShort(c)) + '</option>'; }).join('') + '</select></div>' + tabBar() + '</div>';
+    + '<select class="fsel" onchange="setF(\'chat\',this.value)"><option value="">Any project</option>' + chats.map(function (c) { return '<option value="' + esc(c) + '"' + (S.f.chat === c ? ' selected' : '') + '>' + esc(chatShort(c)) + '</option>'; }).join('') + '</select></div>' + (tabView() ? tabBar() : '') + '</div>';
   var errs = ((S.data && S.data.errors) || []).concat((S.data && S.data.last && S.data.last.errors) || []);
   if (errs.length) h += '<div class="warn">' + esc(errs.join(' · ').slice(0, 240)) + '</div>';
   if (S.loading) return h + '<div class="rows">' + '<div class="skel"></div>'.repeat(8) + '</div></section>';
