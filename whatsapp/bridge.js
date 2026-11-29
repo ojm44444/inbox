@@ -345,8 +345,44 @@ async function macMirror() {
   } catch (e) { log('mac mirror', e.message); }
   macBusy = false;
 }
+
+/**
+ * Chats he has already read on his phone, with nothing new since. WhatsApp only tells us about a
+ * chat when something happens in it, so one he read quietly stayed unread here for ever: on 29 Nov
+ * his phone showed 10 unread chats and the tool showed 21. The Mac app keeps his real unread count,
+ * so clear anything it says he has read. Never the other way round: a read receipt is the truth.
+ */
+async function macRead() {
+  if (!fs.existsSync(MAC_DB)) return;
+  try {
+    if (!macDb) { const { DatabaseSync } = require('node:sqlite'); macDb = new DatabaseSync(MAC_DB, { readOnly: true }); }
+    const mine = (await q('SELECT id, last_ts FROM inbox_wa_chats WHERE unread > 0')) || [];
+    if (!mine.length) return;
+    const mac = {};
+    for (const r of macDb.prepare('SELECT ZCONTACTJID jid, ZUNREADCOUNT unread, ZLASTMESSAGEDATE d FROM ZWACHATSESSION WHERE ZHIDDEN = 0').all()) {
+      if (!r.jid) continue;
+      const j = (/@lid$/.test(r.jid) && lidMap[r.jid]) ? lidMap[r.jid] : r.jid;
+      if (!mac[j] || Number(r.d || 0) > mac[j].d) mac[j] = { unread: Number(r.unread || 0), d: Number(r.d || 0) };
+    }
+    const clear = [];
+    for (const c of mine) {
+      const m = mac[c.id];
+      if (!m || m.unread > 0 || !m.d) continue;
+      // Only when the Mac app has caught up with the message we are counting.
+      if (!c.last_ts || (m.d + 978307200) * 1000 + 120000 >= Date.parse(c.last_ts)) clear.push(c.id);
+    }
+    if (!clear.length) return;
+    await x('UPDATE inbox_wa_chats SET unread = 0 WHERE id IN (' + clear.map(lit).join(', ') + ')');
+    await x("UPDATE inbox_emails SET status = 'done', done_at = now(), gmail_done = true WHERE status = 'open' AND id IN ("
+      + clear.map((j) => lit(rowId(j))).join(', ') + ')').catch(() => {});
+    log('mac read', clear.length, 'chats already read on his phone');
+  } catch (e) { log('mac read', e.message); }
+}
+
 setTimeout(macMirror, 20000);
 setInterval(macMirror, 60000);
+setTimeout(macRead, 35000);
+setInterval(macRead, 60000);
 
 // New voice notes -> text for the Inbox MCP (Owen 16 Nov: "moving forward yes"). Every 30 min, last 2 days, on the Mac only.
 let voiceBusy = false;

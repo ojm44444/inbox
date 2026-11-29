@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="1795992380">
+<html lang="en" data-build="1795992649">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -2122,8 +2122,13 @@ function waReact(id, emoji) {
   api('waReact', { chat:WA.chat, msg:id, emoji:take ? '' : emoji }).catch(function (e) { toast('Reaction did not go: ' + e.message, true); });
 }
 // Voice notes, videos, photos and stickers arrive as a word with an emoji: show them as a clear tag.
+var WAMEDIA = { 'voice note':['🎤', 'Voice note'], video:['🎥', 'Video'], photo:['📷', 'Photo'], image:['📷', 'Photo'], sticker:['🖼️', 'Sticker'], document:['📎', 'Document'], file:['📎', 'File'], gif:['🎞️', 'GIF'], audio:['🎵', 'Audio'], contact:['👤', 'Contact'], location:['📍', 'Location'], poll:['📊', 'Poll'], 'deleted message':['🚫', 'Deleted'] };
 function waText(t) {
-  var m = String(t || '').match(/^\s*(🎤|🎥|📷|🖼️?|📎|📄|🎵|👤|📍)\s*(Voice note|Video|Photo|Image|Sticker|Document|File|Audio|Contact|Location)(.*)$/i);
+  var s = String(t || '');
+  // Straight from WhatsApp: "🎤 Voice note". From the Mac app: "[voice note]". Both read the same here.
+  var b = s.match(/^\s*\[([^\]]{1,20})\]\s*([\s\S]*)$/), k = b && WAMEDIA[b[1].toLowerCase()];
+  if (k) return '<span class="wamedia">' + k[0] + ' ' + k[1] + '</span>' + (b[2] && b[2].trim() ? ' ' + linkify(esc(b[2].trim())) : '');
+  var m = s.match(/^\s*(🎤|🎥|📷|🖼️?|📎|📄|🎵|👤|📍)\s*(Voice note|Video|Photo|Image|Sticker|Document|File|Audio|Contact|Location)(.*)$/i);
   if (m) return '<span class="wamedia">' + m[1] + ' ' + esc(m[2]) + '</span>' + (m[3] && m[3].trim() ? ' ' + linkify(esc(m[3].trim())) : '');
   return linkify(t || '');
 }
@@ -2354,6 +2359,9 @@ setInterval(function () {
     if (S.view === 'slack') { SL.keepScroll = true; render(); }
   }).catch(function () { SL.unBusy = false; });
 }, 30000);
+
+// New messages in the other conversations: a full look round every five minutes while he is here.
+setInterval(function () { if (document.hidden || S.view !== 'slack' || SL.busy) return; slackChannels(true); }, 300000);
 
 
 // ---- Sent, Drafts and Bin, per inbox, straight from Gmail ----
