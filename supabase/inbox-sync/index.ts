@@ -139,9 +139,11 @@ async function pullInbox(a: string) {
       added++;
     }
     // Rows saved before tabs were mirrored have no tab yet. Read off each thread's own labels, the
-    // only answer that agrees with Gmail, 50 a run so no run ever overruns. Once they all have one
+    // only answer that agrees with Gmail, unread first and 50 a run so no run ever overruns. Every
+    // row on the page, not just the ones this run asked Gmail about, or read mail older than two days
+    // would never get one and would sit under Primary for good. Once they all have one
     // this stops running: the tab is set at insert from then on.
-    const noTab: string[] = (await q('SELECT id FROM inbox_emails WHERE gmail_tab IS NULL AND id IN (' + ids.map(lit).join(',') + ') LIMIT 50')).map((r: any) => r.id);
+    const noTab: string[] = (await q("SELECT id FROM inbox_emails WHERE gmail_tab IS NULL AND kind = 'in' AND NOT left_inbox AND account = " + lit(a) + " ORDER BY (status = 'open' AND NOT gmail_read) DESC, received_at DESC LIMIT 50")).map((r: any) => r.id);
     const byTab: Record<string, string[]> = {};
     for (const id of noTab) {
       let c = 'primary';

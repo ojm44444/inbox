@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="1795983187">
+<html lang="en" data-build="1795983544">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -420,8 +420,8 @@ kbd { font:11px Inter,sans-serif; color:var(--faint); border:1px solid var(--lin
 .lbline { display:flex; gap:6px; align-items:flex-start; margin-top:6px; font-size:12.5px; color:var(--dim); line-height:1.45; }
 .lbline svg { flex:none; width:13px; height:13px; margin-top:2px; color:var(--accent, #8b7cf6); }
 .strip { display:flex; gap:8px; flex-wrap:wrap; margin:-8px 0 20px; }
-.strip.tabstrip { margin:-14px 0 20px; }
-.strip.tabstrip .ichip { font-size:12px; padding:3px 10px; }
+.acctbar.tabbar { margin-top:6px; }
+.acctbar.tabbar .achip { font-size:12px; }
 .ichip { display:inline-flex; align-items:center; gap:7px; border:1px solid var(--line2); background:var(--panel); border-radius:20px; padding:5px 12px; color:var(--dim); cursor:pointer; font-size:12.5px; }
 .ichip b { color:var(--text); font-weight:650; }
 .ichip.on { border-color:var(--text); color:var(--text); }
@@ -1864,15 +1864,18 @@ function reviewNote() { var t = ((document.getElementById('rvgeneral') || {}).va
 function inboxStrip() {
   var em = ((S.data && S.data.emails) || []);
   var by = {}; em.forEach(function (e) { if (inMail(e) && !isRead(e) && tabOk(e)) by[e.account || 'personal'] = (by[e.account || 'personal'] || 0) + 1; });
-  var here = em.filter(function (e) { return inMail(e) && !isRead(e) && (!S.f.acct || (e.account || 'personal') === S.f.acct); });
-  var tb = {}; here.forEach(function (e) { tb[tabOf(e)] = (tb[tabOf(e)] || 0) + 1; });
-  var tabs = TABS.filter(function (t) { return t[0] === 'primary' || tb[t[0]] || S.f.tab === t[0]; });
   return '<div class="strip"><button class="ichip' + (!S.f.acct ? ' on' : '') + '" onclick="openInbox(\'\')">All inboxes</button>' + Object.keys(ACCOUNTS).map(function (a) {
     return '<button class="ichip' + (S.f.acct === a ? ' on' : '') + '" style="--c:' + ACCOUNTS[a].color + '" onclick="openInbox(\'' + a + '\')"><span class="dot" style="background:' + ACCOUNTS[a].color + '"></span>' + ACCOUNTS[a].label + '<b>' + (by[a] || 0) + '</b></button>';
-  }).join('') + '</div>'
-  + '<div class="strip tabstrip">' + tabs.map(function (t) {
-    return '<button class="ichip' + (S.f.tab === t[0] ? ' on' : '') + '" onclick="setTab(\'' + t[0] + '\')">' + t[1] + '<b>' + (tb[t[0]] || 0) + '</b></button>';
-  }).join('') + '<button class="ichip' + (!S.f.tab ? ' on' : '') + '" onclick="setTab(\'\')">All<b>' + here.length + '</b></button></div>';
+  }).join('') + '</div>';
+}
+
+// Gmail's tabs, under the inbox chips on the mail list. Counts follow the inbox picked above.
+function tabBar() {
+  var here = ((S.data && S.data.emails) || []).filter(function (e) { return inMail(e) && !isRead(e) && (!S.f.acct || (e.account || 'personal') === S.f.acct); });
+  var tb = {}; here.forEach(function (e) { tb[tabOf(e)] = (tb[tabOf(e)] || 0) + 1; });
+  return '<div class="chips acctbar tabbar">' + TABS.filter(function (t) { return t[0] === 'primary' || tb[t[0]] || S.f.tab === t[0]; }).map(function (t) {
+    return '<button class="achip' + (S.f.tab === t[0] ? ' on' : '') + '" onclick="setTab(\'' + t[0] + '\')">' + t[1] + (tb[t[0]] ? '<b>' + tb[t[0]] + '</b>' : '') + '</button>';
+  }).join('') + '<button class="achip' + (!S.f.tab ? ' on' : '') + '" onclick="setTab(\'\')">All' + (here.length ? '<b>' + here.length + '</b>' : '') + '</button></div>';
 }
 // ---- Ask your inbox ----
 function askBar() {
@@ -2895,7 +2898,7 @@ function list() {
     + '</div><div class="chips acctbar"><button class="achip' + (!S.f.acct ? ' on' : '') + '" onclick="setF(\'acct\',\'\')">All inboxes</button>'
     + Object.keys(ACCOUNTS).map(function (a) { var n = acctUnread(a); return '<button class="achip' + (S.f.acct === a ? ' on' : '') + '" style="--c:' + ACCOUNTS[a].color + '" onclick="setF(\'acct\',\'' + a + '\')"><span class="dot" style="background:' + ACCOUNTS[a].color + '"></span>' + ACCOUNTS[a].label + (n ? '<b>' + n + '</b>' : '') + '</button>'; }).join('')
 
-    + '<select class="fsel" onchange="setF(\'chat\',this.value)"><option value="">Any project</option>' + chats.map(function (c) { return '<option value="' + esc(c) + '"' + (S.f.chat === c ? ' selected' : '') + '>' + esc(chatShort(c)) + '</option>'; }).join('') + '</select></div></div>';
+    + '<select class="fsel" onchange="setF(\'chat\',this.value)"><option value="">Any project</option>' + chats.map(function (c) { return '<option value="' + esc(c) + '"' + (S.f.chat === c ? ' selected' : '') + '>' + esc(chatShort(c)) + '</option>'; }).join('') + '</select></div>' + tabBar() + '</div>';
   var errs = ((S.data && S.data.errors) || []).concat((S.data && S.data.last && S.data.last.errors) || []);
   if (errs.length) h += '<div class="warn">' + esc(errs.join(' · ').slice(0, 240)) + '</div>';
   if (S.loading) return h + '<div class="rows">' + '<div class="skel"></div>'.repeat(8) + '</div></section>';
