@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="1795992167">
+<html lang="en" data-build="1795992380">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -2160,19 +2160,26 @@ function waView() {
 // Conversations waiting: the ones the sync caught, or what Slack itself says is unread.
 function slackWaiting() {
   var n = ((S.data && S.data.emails) || []).filter(function (e) { return e.account === 'slack' && !isRead(e); }).length;
-  var live = (((SL.list && SL.list.channels) || []).filter(function (c) { return c.kind === 'channel' ? ((SL.un[c.id] || c).mentions || 0) > 0 : slackUn(c) > 0; })).length;
+  var live = (((SL.list && SL.list.channels) || []).filter(function (c) { return slackUn(c) > 0 && (c.kind !== 'channel' || (c.mentions || 0) > 0); })).length;
   return Math.max(n, live);
 }
-function slackUn(c) { var u = SL.un[c.id]; return (u ? u.unread : c.unread) || 0; }
+function slackUn(c) {
+  var lr = (SL.un[c.id] && SL.un[c.id].last_read) || c.last_read || '';
+  // He read it in Slack itself (phone, desktop, anywhere): nothing waiting here either.
+  if (lr && c.ts && Number(c.ts) <= Number(lr)) return 0;
+  if (lr && c.last_read && lr !== c.last_read) return c.unread || 1;
+  return c.unread || 0;
+}
 // Slack's own rule: a number for DMs and for @mentions, bold with a dot for everything else.
 function slackBadge(c) {
-  var u = SL.un[c.id] || c, n = c.kind === 'channel' ? (u.mentions || 0) : (u.unread || 0);
-  if (SL.un[c.id]) n = c.kind === 'channel' ? (SL.un[c.id].mentions || 0) : (SL.un[c.id].unread || 0);
-  return n ? n + (u.plus && c.kind !== 'channel' ? '+' : '') : '';
+  if (!slackUn(c)) return '';
+  var n = c.kind === 'channel' ? (c.mentions || 0) : (c.unread || 0);
+  return n ? n + (c.plus && c.kind !== 'channel' ? '+' : '') : '';
 }
 // Opening it here means read in Slack too, the way opening it there would.
 function slackClear(ch) {
-  if (SL.un[ch]) { SL.un[ch].last_read = SL.un[ch].ts || SL.un[ch].last_read; SL.un[ch].unread = 0; }
+  var top = (((SL.list && SL.list.channels) || []).filter(function (x) { return x.id === ch; }))[0];
+  SL.un[ch] = { last_read: (top && top.ts) || (SL.un[ch] && SL.un[ch].last_read) || '' };
   (((SL.list && SL.list.channels) || [])).forEach(function (c) { if (c.id === ch) { c.last_read = c.ts || c.last_read; c.unread = 0; c.plus = false; } });
   ((S.data && S.data.emails) || []).forEach(function (e) { if (e.account === 'slack' && String(e.id).indexOf('slack:' + ch) === 0) e.status = 'done'; });
 }
@@ -2182,7 +2189,7 @@ function slackSeen(ch, ts) {
 function slackMarkRead(ch) {
   var c = (((SL.list && SL.list.channels) || []).filter(function (x) { return x.id === ch; }))[0];
   slackClear(ch); SL.keepScroll = true; render(); toast('Marked read, in Slack too');
-  api('slackMark', { channel:ch, ts:(SL.un[ch] && SL.un[ch].ts) || (c && c.ts) || '' }).catch(fail);
+  api('slackMark', { channel:ch, ts:(c && c.ts) || '' }).catch(fail);
 }
 // React like Slack: tap a message, pick one; tap the same one again to take it back.
 function slackReact(ch, ts, name, remove) {
@@ -2218,7 +2225,11 @@ function mrkdwn(t, names) {
   return h.replace(/\n/g, '<br>');
 }
 function slackChannels(force) {
-  if (SL.busy) return; SL.busy = true; if (!SL.list) SL.list = tlRead('slack'); render();
+  if (SL.busy) return;
+  // Slack rations this one: 27 conversations is 27 asks, so one full refresh a minute at most.
+  if (force && SL.lastForce && Date.now() - SL.lastForce < 60000) { toast('Slack was just refreshed'); return; }
+  if (force) SL.lastForce = Date.now();
+  SL.busy = true; if (!SL.list) SL.list = tlRead('slack'); render();
   api('slackChannels', { force:!!force }).then(function (r) { SL.list = r; tlSave('slack', r); SL.busy = false; if (!SL.ch && r.channels.length && window.innerWidth > 800) SL.ch = r.channels[0].id; render(); })
     .catch(function (e) { SL.busy = false; SL.err = e.message; render(); });
 }
@@ -2238,11 +2249,11 @@ function slackScroll() { setTimeout(function () { var b = document.querySelector
 function slackOpen(ch) {
   SL.ch = ch; SL.thread = null; SL.rxFor = null; S.phoneOpen = true;
   var c = (((SL.list && SL.list.channels) || []).filter(function (x) { return x.id === ch; }))[0] || {};
-  var u = SL.un[ch] || c, n = slackUn(c);
+  var lr = (SL.un[ch] && SL.un[ch].last_read) || c.last_read || '', n = slackUn(c);
   // Where he had got to, so the New line stays put while he reads.
-  if (!SL.newFrom[ch] && n > 0 && u.last_read) SL.newFrom[ch] = u.last_read;
+  if (!SL.newFrom[ch] && n > 0 && lr) SL.newFrom[ch] = lr;
   render(); slackScroll();
-  if (n > 0) slackSeen(ch, u.ts || c.ts || '');
+  if (n > 0) slackSeen(ch, c.ts || '');
 }
 function slackView() {
   if (!SL.list && !SL.busy && !SL.err) slackChannels();
@@ -2250,9 +2261,9 @@ function slackView() {
   var waiting = {}; ((S.data && S.data.emails) || []).forEach(function (e) { if (e.account === 'slack' && !isRead(e)) waiting[String(e.id).split(':')[1]] = 1; });
   var row = function (c) {
     var ic = c.kind === 'channel' ? '<span class="slhash">' + (c.priv ? '🔒' : '#') + '</span>' : c.img ? '<img class="slav sm" src="' + esc(c.img) + '">' : '<span class="slav sm" style="background:' + hue(c.name) + '">' + esc(initials(c.name)) + '</span>';
-    var u = SL.un[c.id] || {}, n = slackUn(c) || (waiting[c.id] ? 1 : 0), b = slackBadge(c) || (waiting[c.id] && !slackUn(c) ? '1' : '');
-    var when = u.ts || c.ts;
-    return '<div class="slrow' + (SL.ch === c.id ? ' on' : '') + (n ? ' unread' : '') + '" onclick="slackOpen(\'' + c.id + '\')">' + ic + '<div style="min-width:0;flex:1"><div class="t">' + esc(c.name) + '</div><div class="l3">' + esc(mrkdwnPlain(u.last || c.last || '', L.people)) + '</div></div>'
+    var n = slackUn(c) || (waiting[c.id] ? 1 : 0), b = slackBadge(c) || (waiting[c.id] && !slackUn(c) ? '1' : '');
+    var when = c.ts;
+    return '<div class="slrow' + (SL.ch === c.id ? ' on' : '') + (n ? ' unread' : '') + '" onclick="slackOpen(\'' + c.id + '\')">' + ic + '<div style="min-width:0;flex:1"><div class="t">' + esc(c.name) + '</div><div class="l3">' + esc(mrkdwnPlain(c.last || '', L.people)) + '</div></div>'
       + (when && when !== '0' ? '<span class="l3">' + ago(new Date(Number(when) * 1000).toISOString()) + '</span>' : '')
       + (b ? '<span class="slbadge">' + b + '</span>' : n ? '<span class="sldot"></span>' : '')
       + (n ? '<button class="slrdbtn" title="Mark read, without opening" onclick="event.stopPropagation();slackMarkRead(\'' + c.id + '\')">✓</button>' : '') + '</div>';
@@ -2324,7 +2335,7 @@ setInterval(function () {
   if (!ch || document.activeElement && document.activeElement.id === 'slbox' && document.activeElement.value) return;
   var b = document.querySelector('.slmsgs'); SL.keepScroll = b && b.scrollHeight - b.scrollTop - b.clientHeight > 80;
   slackLoad(ch, th);
-}, 12000);
+}, 20000);
 
 // The badges: what has come in, and what he has read in Slack itself. Six conversations a go,
 // so one round trip stays quick: the open one, anything unread, then the newest.
@@ -2340,8 +2351,6 @@ setInterval(function () {
   api('slackUnread', { ids:ids }).then(function (r) {
     SL.unBusy = false;
     Object.keys(r || {}).forEach(function (id) { SL.un[id] = r[id]; });
-    // Still looking at it, so Slack should keep it read, like it does there.
-    if (SL.ch && r[SL.ch] && r[SL.ch].unread) slackSeen(SL.ch, r[SL.ch].ts);
     if (S.view === 'slack') { SL.keepScroll = true; render(); }
   }).catch(function () { SL.unBusy = false; });
 }, 30000);
