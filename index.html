@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="1795993013">
+<html lang="en" data-build="1795993904">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -2990,15 +2990,18 @@ function tasksView() {
   tvLoad();
   var r = S.data.reminders || [], G = remGroups(), mails = pileList('todo');
   var own = (S.data.tasks || []).filter(function (x) { return !x.done; });
+  // What he said he would do, on the same page as the rest of it (Owen, 29 Nov: "reminders and tasks and 'I said I'll do x'").
+  var prom = pileList('promised');
   var notes = (TV.notes || []).filter(function (n) { return n.list !== 'Recently Deleted'; });
   var h = '<main class="home tasksv">' + tabs() + '<div class="tvhead"><div><h1>Tasks</h1><div class="sub">Your Reminders and your to-do notes in one place. ' + macStatus() + '</div></div>' + (TV.pend ? '<button class="btn sm" onclick="tvUndo()">Undo</button>' : '') + '</div>'
     + qaForm()
-    + '<div class="tvgrid"><div class="box"><h3>' + I.check + 'Reminders, email and WhatsApp<span class="badge">' + (r.length + own.length + mails.length + waTasks().length) + '</span><span style="flex:1"></span>' + sortSeg() + '</h3>'
+    + '<div class="tvgrid"><div class="box"><h3>' + I.check + 'Reminders, email and WhatsApp<span class="badge">' + (r.length + own.length + mails.length + waTasks().length + prom.length) + '</span><span style="flex:1"></span>' + sortSeg() + '</h3>'
     + (TV.sort === 'priority' ? (function () { var p = priorityRows(); return p ? priorityNote() + (p.join('') || '<div class="empty">Nothing ranked yet.</div>') : '<div class="l3" style="padding:12px 0">Ranking your tasks against your calendar…</div>'; })() : '')
-    + (TV.sort === 'newest' ? r.map(function (x) { return { t:x.made || '', h:remRow(x) }; }).concat(mails.map(function (g) { return { t:g.items[0].received_at || '', h:emailTaskRow(g) }; })).concat(waTasks().map(function (w) { return { t:w.ts || '', h:waTaskRow(w) }; })).sort(function (a, b) { return a.t < b.t ? 1 : a.t > b.t ? -1 : 0; }).map(function (x) { return x.h; }).join('') : '')
-    + (TV.sort !== 'date' ? '' : (mails.length ? '<div class="tvg">From email, To do <span>' + mails.length + '</span></div>' + mails.map(emailTaskRow).join('') : '') + (waTasks().length ? '<div class="tvg">From WhatsApp <span>' + waTasks().length + '</span></div>' + waTasks().map(waTaskRow).join('') : '')) + (TV.sort !== 'date' ? [] : G).map(function (g) { return g[1].length ? '<div class="tvg' + (g[0] === 'Overdue' ? ' late' : '') + '">' + g[0] + ' <span>' + g[1].length + '</span></div>' + g[1].map(remRow).join('') : ''; }).join('')
+    + (TV.sort === 'newest' ? r.map(function (x) { return { t:x.made || '', h:remRow(x) }; }).concat(mails.map(function (g) { return { t:g.items[0].received_at || '', h:emailTaskRow(g) }; })).concat(prom.map(function (g) { return { t:g.items[0].received_at || '', h:emailTaskRow(g) }; })).concat(waTasks().map(function (w) { return { t:w.ts || '', h:waTaskRow(w) }; })).sort(function (a, b) { return a.t < b.t ? 1 : a.t > b.t ? -1 : 0; }).map(function (x) { return x.h; }).join('') : '')
+    + (TV.sort !== 'date' ? '' : (prom.length ? '<div class="tvg">You said you would <span>' + prom.length + '</span></div>' + prom.map(emailTaskRow).join('') : '')
+    + (mails.length ? '<div class="tvg">From email, To do <span>' + mails.length + '</span></div>' + mails.map(emailTaskRow).join('') : '') + (waTasks().length ? '<div class="tvg">From WhatsApp <span>' + waTasks().length + '</span></div>' + waTasks().map(waTaskRow).join('') : '')) + (TV.sort !== 'date' ? [] : G).map(function (g) { return g[1].length ? '<div class="tvg' + (g[0] === 'Overdue' ? ' late' : '') + '">' + g[0] + ' <span>' + g[1].length + '</span></div>' + g[1].map(remRow).join('') : ''; }).join('')
     + (own.length ? '<div class="tvg">Added here before <span>' + own.length + '</span></div>' + own.map(taskRow).join('') : '')
-    + (r.length || own.length || mails.length || waTasks().length ? '' : '<div class="empty" style="padding:16px">Nothing to do.</div>') + '</div>'
+    + (r.length || own.length || mails.length || prom.length || waTasks().length ? '' : '<div class="empty" style="padding:16px">Nothing to do.</div>') + '</div>'
     + '<div class="box"><h3>' + I.note + 'To-do notes<span class="badge">' + notes.length + '</span><span class="l3" style="font-weight:400;margin-left:6px">newest first</span><span style="flex:1"></span><button class="btn sm ghost" onclick="noteSortOpen()">Sort notes</button></h3><div class="bsub">Notes outside SONGS, Me and Reference. Done bins the note, Reminder turns it into one.</div>'
     + (!TV.notes ? '<div class="l3" style="padding:12px 0">Getting your notes…</div>' : notes.map(function (n) { var more = noteLines(n);
         return noteTaskRow(n); }).join('') || '<div class="empty" style="padding:16px">No loose notes.</div>')
