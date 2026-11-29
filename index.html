@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="1795991833">
+<html lang="en" data-build="1795991927">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -660,6 +660,7 @@ a.mini { color:var(--text); }
 .slreplies { background:none; border:0; color:#5bb8ef; font-weight:600; font-size:12px; padding:2px 0; cursor:pointer; }
 /* Unread, the New line, mark read and reactions: Slack's own furniture (29 Nov). */
 .slrow { position:relative; }
+.sldot { width:8px; height:8px; border-radius:50%; background:#d93025; flex:none; }
 .slbadge { background:#d93025; color:#fff; border-radius:10px; min-width:18px; height:18px; padding:0 5px; display:grid; place-items:center; font-size:11px; font-weight:700; flex:none; }
 .slrdbtn { width:24px; height:24px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--dim); font-size:12px; cursor:pointer; opacity:0; flex:none; }
 .slrow:hover .slrdbtn { opacity:1; }
@@ -2159,10 +2160,16 @@ function waView() {
 // Conversations waiting: the ones the sync caught, or what Slack itself says is unread.
 function slackWaiting() {
   var n = ((S.data && S.data.emails) || []).filter(function (e) { return e.account === 'slack' && !isRead(e); }).length;
-  var live = (((SL.list && SL.list.channels) || []).filter(function (c) { return slackUn(c) > 0; })).length;
+  var live = (((SL.list && SL.list.channels) || []).filter(function (c) { return c.kind === 'channel' ? ((SL.un[c.id] || c).mentions || 0) > 0 : slackUn(c) > 0; })).length;
   return Math.max(n, live);
 }
 function slackUn(c) { var u = SL.un[c.id]; return (u ? u.unread : c.unread) || 0; }
+// Slack's own rule: a number for DMs and for @mentions, bold with a dot for everything else.
+function slackBadge(c) {
+  var u = SL.un[c.id] || c, n = c.kind === 'channel' ? (u.mentions || 0) : (u.unread || 0);
+  if (SL.un[c.id]) n = c.kind === 'channel' ? (SL.un[c.id].mentions || 0) : (SL.un[c.id].unread || 0);
+  return n ? n + (u.plus && c.kind !== 'channel' ? '+' : '') : '';
+}
 // Opening it here means read in Slack too, the way opening it there would.
 function slackClear(ch) {
   if (SL.un[ch]) { SL.un[ch].last_read = SL.un[ch].ts || SL.un[ch].last_read; SL.un[ch].unread = 0; }
@@ -2238,11 +2245,12 @@ function slackView() {
   var waiting = {}; ((S.data && S.data.emails) || []).forEach(function (e) { if (e.account === 'slack' && !isRead(e)) waiting[String(e.id).split(':')[1]] = 1; });
   var row = function (c) {
     var ic = c.kind === 'channel' ? '<span class="slhash">' + (c.priv ? '🔒' : '#') + '</span>' : c.img ? '<img class="slav sm" src="' + esc(c.img) + '">' : '<span class="slav sm" style="background:' + hue(c.name) + '">' + esc(initials(c.name)) + '</span>';
-    var u = SL.un[c.id] || {}, n = slackUn(c) || (waiting[c.id] ? 1 : 0), plus = !SL.un[c.id] && c.plus;
+    var u = SL.un[c.id] || {}, n = slackUn(c) || (waiting[c.id] ? 1 : 0), b = slackBadge(c) || (waiting[c.id] && !slackUn(c) ? '1' : '');
     var when = u.ts || c.ts;
     return '<div class="slrow' + (SL.ch === c.id ? ' on' : '') + (n ? ' unread' : '') + '" onclick="slackOpen(\'' + c.id + '\')">' + ic + '<div style="min-width:0;flex:1"><div class="t">' + esc(c.name) + '</div><div class="l3">' + esc(mrkdwnPlain(u.last || c.last || '', L.people)) + '</div></div>'
       + (when && when !== '0' ? '<span class="l3">' + ago(new Date(Number(when) * 1000).toISOString()) + '</span>' : '')
-      + (n ? '<span class="slbadge">' + n + (plus ? '+' : '') + '</span><button class="slrdbtn" title="Mark read, without opening" onclick="event.stopPropagation();slackMarkRead(\'' + c.id + '\')">✓</button>' : '') + '</div>';
+      + (b ? '<span class="slbadge">' + b + '</span>' : n ? '<span class="sldot"></span>' : '')
+      + (n ? '<button class="slrdbtn" title="Mark read, without opening" onclick="event.stopPropagation();slackMarkRead(\'' + c.id + '\')">✓</button>' : '') + '</div>';
   };
   var dms = chans.filter(function (c) { return c.kind !== 'channel'; }), cs = chans.filter(function (c) { return c.kind === 'channel'; });
   var list = '<section class="list">' + tabs() + '<div class="listhead"><div style="flex:1;min-width:0"><h1>Slack</h1><div class="sub">' + esc(L ? L.teamName : 'lazygecko') + ', as you.</div></div><button class="iconbtn' + (SL.busy ? ' spin' : '') + '" onclick="slackChannels(true)" title="Refresh">' + I.refresh + '</button></div><div class="rows">'
