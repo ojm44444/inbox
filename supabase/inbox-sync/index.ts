@@ -112,6 +112,11 @@ async function pullInbox(a: string) {
   const ids = threads.map((t) => rowId(a, t.id));
   const hist: Record<string, string> = {}; threads.forEach((t) => hist[rowId(a, t.id)] = String(t.historyId || ''));
   let added = 0;
+  // Gmail answering with NOTHING is a real answer (an inbox with no unread and nothing new for
+  // two days), not a failure: gmail() throws on failure, so reaching here means Gmail replied.
+  // The closing updates below therefore run either way, or a row left over from the last time
+  // that inbox had mail would sit on the page for ever (omellette did, 29 Nov).
+  const inList = ids.length ? ids.map(lit).join(',') : "''";
   if (ids.length) {
     const have: Record<string, boolean> = {}, stale: string[] = [];
     for (const r of await q('SELECT id, msg_id, history_id FROM inbox_emails WHERE id IN (' + ids.map(lit).join(',') + ')')) {
@@ -138,6 +143,8 @@ async function pullInbox(a: string) {
       if (mine) await x("UPDATE inbox_emails SET category = 'chase', why = 'You wrote last, waiting on them', sorted_at = now() WHERE id = " + lit(id));
       added++;
     }
+  }
+  {
     // Rows saved before tabs were mirrored have no tab yet. Read off each thread's own labels, the
     // only answer that agrees with Gmail, unread first and 50 a run so no run ever overruns. Every
     // row on the page, not just the ones this run asked Gmail about, or read mail older than two days
@@ -156,15 +163,29 @@ async function pullInbox(a: string) {
     if (uIds.length) await x("UPDATE inbox_emails SET status = 'open', gmail_done = false, done_at = NULL WHERE status IN ('done', 'to_claude') AND gmail_done AND done_at < now() - interval '10 minutes' AND id IN (" + uIds.map(lit).join(',') + ')');
     // Read in Gmail but still in the inbox: it stays on the page, greyed, like Gmail shows it.
     // Back in the inbox after being archived: left_inbox clears, so it shows again.
-    await x('UPDATE inbox_emails SET gmail_read = ' + (uIds.length ? 'id NOT IN (' + uIds.map(lit).join(',') + ')' : 'true')
-      + ', left_inbox = false, seen_at = now() WHERE id IN (' + ids.map(lit).join(',') + ')');
+    if (ids.length) await x('UPDATE inbox_emails SET gmail_read = ' + (uIds.length ? 'id NOT IN (' + uIds.map(lit).join(',') + ')' : 'true')
+      + ', left_inbox = false, seen_at = now() WHERE id IN (' + inList + ')');
     // Out of the inbox in Gmail (archived, binned, moved), or read and now older than two days: off
     // this page. left_inbox, not 'gone': 'gone' is his own Done with, and this comes straight back
     // if he puts the email back in his inbox. Only run against a list Gmail actually answered with.
     await x("UPDATE inbox_emails SET status = 'done', gmail_done = true, left_inbox = true, done_at = now() WHERE kind = 'in' AND status IN ('open', 'to_claude') AND account = " + lit(a)
-      + " AND (received_at > now() - interval '2 days' OR NOT gmail_read) AND id NOT IN (" + ids.map(lit).join(',') + ')');
+      + " AND (received_at > now() - interval '2 days' OR NOT gmail_read) AND id NOT IN (" + inList + ')');
     await x("UPDATE inbox_emails SET left_inbox = true WHERE kind = 'in' AND status = 'done' AND NOT left_inbox AND account = " + lit(a)
-      + " AND (received_at > now() - interval '2 days' OR NOT gmail_read) AND id NOT IN (" + ids.map(lit).join(',') + ')');
+      + " AND (received_at > now() - interval '2 days' OR NOT gmail_read) AND id NOT IN (" + inList + ')');
+    // Gmail's search index can go on listing a thread as unread long after it was read (one did on
+    // 29 Nov, six days late, and it alone put a count one above Gmail's). A few of the older unread
+    // are checked against the thread's own UNREAD labels each run, which is the truth, so the count
+    // cannot drift. Runs last: the gmail_read line above would undo it.
+    const oldU: string[] = (await q("SELECT id FROM inbox_emails WHERE kind = 'in' AND account = " + lit(a)
+      + " AND status = 'open' AND NOT gmail_read AND NOT left_inbox AND received_at < now() - interval '2 days' ORDER BY received_at LIMIT 40")).map((r: any) => r.id);
+    const reallyRead: string[] = [];
+    for (const id of oldU) {
+      try {
+        const ms = (await gmail(a, 'threads/' + threadOf(id) + '?format=minimal')).messages || [];
+        if (ms.length && !ms.some((m: any) => (m.labelIds || []).indexOf('UNREAD') >= 0)) reallyRead.push(id);
+      } catch { /* next run */ }
+    }
+    if (reallyRead.length) await x('UPDATE inbox_emails SET gmail_read = true, seen_at = now() WHERE id IN (' + reallyRead.map(lit).join(',') + ')');
   }
   return { unread: Object.keys(unread).length, added };
 }

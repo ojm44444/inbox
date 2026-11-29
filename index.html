@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="1795985967">
+<html lang="en" data-build="1795991833">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -658,6 +658,24 @@ a.mini { color:var(--text); }
 .slreact { border:1px solid var(--line2); border-radius:12px; padding:1px 8px; font-size:12px; }
 .slfile { border:1px solid var(--line2); border-radius:8px; padding:4px 10px; font-size:12px; color:var(--text); text-decoration:none; }
 .slreplies { background:none; border:0; color:#5bb8ef; font-weight:600; font-size:12px; padding:2px 0; cursor:pointer; }
+/* Unread, the New line, mark read and reactions: Slack's own furniture (29 Nov). */
+.slrow { position:relative; }
+.slbadge { background:#d93025; color:#fff; border-radius:10px; min-width:18px; height:18px; padding:0 5px; display:grid; place-items:center; font-size:11px; font-weight:700; flex:none; }
+.slrdbtn { width:24px; height:24px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--dim); font-size:12px; cursor:pointer; opacity:0; flex:none; }
+.slrow:hover .slrdbtn { opacity:1; }
+@media (hover:none) { .slrdbtn { opacity:1; } }
+.slnew { text-align:center; margin:12px 0 4px; position:relative; }
+.slnew:before { content:''; position:absolute; left:24px; right:24px; top:50%; border-top:1px solid #d93025; }
+.slnew span { position:relative; background:var(--panel); color:#e0533d; border:1px solid #d93025; border-radius:12px; padding:1px 10px; font-size:11px; font-weight:700; }
+.slmsg { position:relative; }
+.slreact { cursor:pointer; }
+.slreact.me { border-color:#5bb8ef; background:rgba(29,155,209,.16); }
+.slrxbtn { position:absolute; right:20px; top:2px; border:1px solid var(--line); background:var(--panel); color:var(--dim); border-radius:6px; width:26px; height:22px; font-size:12px; cursor:pointer; opacity:0; }
+.slmsg:hover .slrxbtn { opacity:1; }
+@media (hover:none) { .slrxbtn { opacity:.6; } }
+.slpick { display:flex; gap:4px; margin-top:4px; }
+.slpick button { border:1px solid var(--line2); background:var(--panel); border-radius:8px; padding:1px 6px; font-size:14px; cursor:pointer; }
+.slpick button.on { border-color:#5bb8ef; }
 .slcompose { display:flex; gap:8px; align-items:flex-end; margin:0 20px 16px; border:1px solid var(--line2); border-radius:10px; padding:8px; background:var(--bg); }
 .slcompose textarea { flex:1; border:0; background:transparent; color:var(--text); font:14px/1.5 Inter,sans-serif; resize:none; outline:none; max-height:180px; }
 .slacktag { display:inline-flex; gap:4px; align-items:center; }
@@ -2022,7 +2040,8 @@ function snooze(kind) {
 }
 
 // ---- Slack, looking and working like Slack (lazygecko workspace, sends as Owen) ----
-var SL = { ch:null, busy:false, hist:{}, sending:false };
+var SL = { ch:null, busy:false, hist:{}, sending:false, un:{}, newFrom:{}, rxFor:null };
+var SLRX = [['heart', '❤️'], ['+1', '👍'], ['joy', '😂'], ['eyes', '👀'], ['white_check_mark', '✅'], ['pray', '🙏'], ['fire', '🔥']];
 var EMO = { grin:'😁', smile:'😄', joy:'😂', heart:'❤️', '+1':'👍', thumbsup:'👍', pray:'🙏', fire:'🔥', tada:'🎉', eyes:'👀', white_check_mark:'✅', heavy_check_mark:'✔️', x:'❌', warning:'⚠️', rocket:'🚀', raised_hands:'🙌', clap:'👏', sweat_smile:'😅', slightly_smiling_face:'🙂', wink:'😉', thinking_face:'🤔', sob:'😭', cry:'😢', muscle:'💪', ok_hand:'👌', star:'⭐', sparkles:'✨', iphone:'📱', spiral_calendar_pad:'🗓️', speech_balloon:'💬', memo:'📝', bell:'🔔', rotating_light:'🚨', chart_with_upwards_trend:'📈', moneybag:'💰', sunglasses:'😎', partying_face:'🥳', hugging_face:'🤗', blush:'😊', laughing:'😆', upside_down_face:'🙃', heart_eyes:'😍', point_right:'👉', wave:'👋', 100:'💯', zap:'⚡', bulb:'💡', calendar:'📅', link:'🔗', camera:'📷', movie_camera:'🎥', musical_note:'🎵', headphones:'🎧', microphone:'🎤', guitar:'🎸' };
 // ---- WhatsApp (7 Nov 2026): linked from Owen's Mac like WhatsApp Web, free. Replies go with 5 seconds to undo. ----
 var WA = { list:null, busy:false, hist:{}, chat:null, f:'all', lim:{} };
@@ -2076,7 +2095,15 @@ function waSendIt() {
   }, 2500);
 }
 // Every 4s while linking (the code changes every 20s), every 16s once linked.
-WA.tick = 0; setInterval(function () { if (S.view !== 'whatsapp' || document.hidden) return; var linked = WA.list && WA.list.status && WA.list.status.state === 'open'; if (linked && (WA.tick++ % 4)) return; waLoad(); if (WA.chat && linked) waHist(WA.chat); }, 4000);
+// Linking: every 5s (the code changes every 20s). Linked: the open chat every 5s, the list every 15s.
+WA.tick = 0; setInterval(function () {
+  if (S.view !== 'whatsapp' || document.hidden) return;
+  var linked = WA.list && WA.list.status && WA.list.status.state === 'open';
+  if (!linked) { waLoad(); return; }
+  WA.tick++;
+  if (WA.chat) waHist(WA.chat);
+  if (WA.tick % 3 === 1) waLoad();
+}, 5000);
 function waWhen(ts) { var d = new Date(ts), n = new Date(); if (d.toDateString() === n.toDateString()) return hm(ts); var y = new Date(n.getTime() - 86400000); if (d.toDateString() === y.toDateString()) return 'Yesterday'; return d.toLocaleDateString('en-GB', Date.now() - d < 6 * 86400000 ? { weekday:'long' } : { day:'numeric', month:'short' }); }
 function waDay(ts) { var w = waWhen(ts); return /:/.test(w) ? 'Today' : w; }
 // Mark read (17 Nov 2026, Owen: "mark as read on whatsapp please"): clears the badge here and on his phone.
@@ -2129,7 +2156,40 @@ function waView() {
     + '</div><div class="wacomp"><textarea id="waText" rows="1" placeholder="Message" onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();waSendIt()}"></textarea><button class="wasend" title="Send (Enter)" onclick="waSendIt()">' + I.send + '</button></div></section>';
   return list + det;
 }
-function slackWaiting() { return ((S.data && S.data.emails) || []).filter(function (e) { return e.account === 'slack' && !isRead(e); }).length; }
+// Conversations waiting: the ones the sync caught, or what Slack itself says is unread.
+function slackWaiting() {
+  var n = ((S.data && S.data.emails) || []).filter(function (e) { return e.account === 'slack' && !isRead(e); }).length;
+  var live = (((SL.list && SL.list.channels) || []).filter(function (c) { return slackUn(c) > 0; })).length;
+  return Math.max(n, live);
+}
+function slackUn(c) { var u = SL.un[c.id]; return (u ? u.unread : c.unread) || 0; }
+// Opening it here means read in Slack too, the way opening it there would.
+function slackClear(ch) {
+  if (SL.un[ch]) { SL.un[ch].last_read = SL.un[ch].ts || SL.un[ch].last_read; SL.un[ch].unread = 0; }
+  (((SL.list && SL.list.channels) || [])).forEach(function (c) { if (c.id === ch) { c.last_read = c.ts || c.last_read; c.unread = 0; c.plus = false; } });
+  ((S.data && S.data.emails) || []).forEach(function (e) { if (e.account === 'slack' && String(e.id).indexOf('slack:' + ch) === 0) e.status = 'done'; });
+}
+function slackSeen(ch, ts) {
+  setTimeout(function () { if (SL.ch !== ch) return; slackClear(ch); SL.keepScroll = true; render(); api('slackMark', { channel:ch, ts:ts || '' }).catch(function () {}); }, 1500);
+}
+function slackMarkRead(ch) {
+  var c = (((SL.list && SL.list.channels) || []).filter(function (x) { return x.id === ch; }))[0];
+  slackClear(ch); SL.keepScroll = true; render(); toast('Marked read, in Slack too');
+  api('slackMark', { channel:ch, ts:(SL.un[ch] && SL.un[ch].ts) || (c && c.ts) || '' }).catch(fail);
+}
+// React like Slack: tap a message, pick one; tap the same one again to take it back.
+function slackReact(ch, ts, name, remove) {
+  var h = SL.hist[ch + (SL.thread ? ':' + SL.thread : '')] || SL.hist[ch];
+  var m = h && h.messages && (h.messages.filter(function (x) { return x.ts === ts; }))[0];
+  if (m) {
+    var cur = (m.reactions.filter(function (r) { return r.name === name; }))[0];
+    if (remove && cur) { cur.count--; cur.me = false; if (cur.count <= 0) m.reactions = m.reactions.filter(function (r) { return r !== cur; }); }
+    else if (cur) { cur.count++; cur.me = true; }
+    else m.reactions.push({ name:name, count:1, me:true });
+  }
+  SL.rxFor = null; SL.keepScroll = true; render();
+  api('slackReact', { channel:ch, ts:ts, name:name, remove:!!remove }).catch(function (e) { toast('Reaction did not go: ' + e.message, true); });
+}
 // Slack's own markup to HTML: mentions, channels, links, bold, italics, code, emoji.
 function mrkdwn(t, names) {
   names = names || {};
@@ -2163,14 +2223,26 @@ function slackLoad(ch, thread) {
 }
 slackLoad.p = {};
 function slackScroll() { setTimeout(function () { var b = document.querySelector('.slmsgs'), m = b && b.querySelector('.slmsg.hl'); if (b && !SL.keepScroll) { if (m) m.scrollIntoView({ block:'center' }); else b.scrollTop = b.scrollHeight; } SL.keepScroll = false; }, 20); }
-function slackOpen(ch) { SL.ch = ch; SL.thread = null; S.phoneOpen = true; render(); slackScroll(); }
+function slackOpen(ch) {
+  SL.ch = ch; SL.thread = null; SL.rxFor = null; S.phoneOpen = true;
+  var c = (((SL.list && SL.list.channels) || []).filter(function (x) { return x.id === ch; }))[0] || {};
+  var u = SL.un[ch] || c, n = slackUn(c);
+  // Where he had got to, so the New line stays put while he reads.
+  if (!SL.newFrom[ch] && n > 0 && u.last_read) SL.newFrom[ch] = u.last_read;
+  render(); slackScroll();
+  if (n > 0) slackSeen(ch, u.ts || c.ts || '');
+}
 function slackView() {
   if (!SL.list && !SL.busy && !SL.err) slackChannels();
   var L = SL.list, chans = L ? L.channels : [];
   var waiting = {}; ((S.data && S.data.emails) || []).forEach(function (e) { if (e.account === 'slack' && !isRead(e)) waiting[String(e.id).split(':')[1]] = 1; });
   var row = function (c) {
     var ic = c.kind === 'channel' ? '<span class="slhash">' + (c.priv ? '🔒' : '#') + '</span>' : c.img ? '<img class="slav sm" src="' + esc(c.img) + '">' : '<span class="slav sm" style="background:' + hue(c.name) + '">' + esc(initials(c.name)) + '</span>';
-    return '<div class="slrow' + (SL.ch === c.id ? ' on' : '') + (waiting[c.id] ? ' unread' : '') + '" onclick="slackOpen(\'' + c.id + '\')">' + ic + '<div style="min-width:0;flex:1"><div class="t">' + esc(c.name) + '</div><div class="l3">' + esc(mrkdwnPlain(c.last || '', L.people)) + '</div></div>' + (c.ts && c.ts !== '0' ? '<span class="l3">' + ago(new Date(Number(c.ts) * 1000).toISOString()) + '</span>' : '') + '</div>';
+    var u = SL.un[c.id] || {}, n = slackUn(c) || (waiting[c.id] ? 1 : 0), plus = !SL.un[c.id] && c.plus;
+    var when = u.ts || c.ts;
+    return '<div class="slrow' + (SL.ch === c.id ? ' on' : '') + (n ? ' unread' : '') + '" onclick="slackOpen(\'' + c.id + '\')">' + ic + '<div style="min-width:0;flex:1"><div class="t">' + esc(c.name) + '</div><div class="l3">' + esc(mrkdwnPlain(u.last || c.last || '', L.people)) + '</div></div>'
+      + (when && when !== '0' ? '<span class="l3">' + ago(new Date(Number(when) * 1000).toISOString()) + '</span>' : '')
+      + (n ? '<span class="slbadge">' + n + (plus ? '+' : '') + '</span><button class="slrdbtn" title="Mark read, without opening" onclick="event.stopPropagation();slackMarkRead(\'' + c.id + '\')">✓</button>' : '') + '</div>';
   };
   var dms = chans.filter(function (c) { return c.kind !== 'channel'; }), cs = chans.filter(function (c) { return c.kind === 'channel'; });
   var list = '<section class="list">' + tabs() + '<div class="listhead"><div style="flex:1;min-width:0"><h1>Slack</h1><div class="sub">' + esc(L ? L.teamName : 'lazygecko') + ', as you.</div></div><button class="iconbtn' + (SL.busy ? ' spin' : '') + '" onclick="slackChannels(true)" title="Refresh">' + I.refresh + '</button></div><div class="rows">'
@@ -2191,23 +2263,26 @@ function slackPane(ch, thread, g, c, lit) {
   var title = c ? (c.kind === 'channel' ? '#' + c.name : c.name) : g ? (g.items[0].from_name || 'Slack') : 'Slack';
   var out = '<section class="detail sldetail' + (S.phoneOpen ? ' open' : '') + '"><div class="dhead slhead"><div style="display:flex;gap:10px;align-items:center"><button class="iconbtn back" onclick="' + (S.view === 'slack' ? 'S.phoneOpen=false;render()' : 'closeG()') + '">' + I.back + '</button>'
     + (hl ? '<h2 style="margin:0;flex:1">' + esc(title) + '</h2><span class="l3">Your reply goes in a thread on the lit-up message</span>' : thread ? '<button class="btn sm ghost" onclick="SL.thread=null;render();slackScroll()">' + I.back + ' ' + esc(title) + '</button><h2 style="margin:0;flex:1">Thread</h2>' : '<h2 style="margin:0;flex:1">' + esc(title) + '</h2>')
-    + '<span class="acct" style="--c:#a35bd6">lazygecko Slack</span>' + stickySelect('slack', title)
+    + '<span class="acct" style="--c:#a35bd6">lazygecko Slack</span>'
+    + (S.view === 'slack' && !thread ? '<button class="btn sm ghost" title="Shows as read in Slack too" onclick="slackMarkRead(\'' + ch + '\')">✓ Mark read</button>' : '') + stickySelect('slack', title)
     + (g ? '<button class="btn sm" onclick="markRead()">' + I.check + 'Done<kbd>E</kbd></button>' : '') + '</div></div>';
   out += '<div class="slmsgs">';
   if (!h || (!h.messages && !h.error)) out += '<div class="skel" style="height:260px;margin:16px"></div>';
   else if (h.error) out += '<div class="empty">' + esc(h.error) + '</div>';
   else {
-    var prev = null, day = '';
+    var prev = null, day = '', newDrawn = false, nf = !thread && SL.newFrom[ch] ? Number(SL.newFrom[ch]) : 0;
     h.messages.forEach(function (m) {
       var d = new Date(Number(m.ts) * 1000), dk = d.toDateString();
       if (dk !== day) { day = dk; prev = null; out += '<div class="slday"><span>' + d.toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long' }) + '</span></div>'; }
+      if (nf && !newDrawn && Number(m.ts) > nf && m.user !== h.me) { newDrawn = true; prev = null; out += '<div class="slnew"><span>New</span></div>'; }
       var same = prev && prev.user === m.user && Number(m.ts) - Number(prev.ts) < 300;
       var av = m.img ? '<img class="slav" src="' + esc(m.img) + '">' : '<span class="slav" style="background:' + hue(m.name) + '">' + esc(initials(m.name)) + '</span>';
-      out += '<div class="slmsg' + (same ? ' cont' : '') + (m.user === h.me ? ' mine' : '') + (hl && m.ts === hl ? ' hl' : '') + '">' + (same ? '<span class="sltime">' + d.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' }) + '</span>' : av)
+      out += '<div class="slmsg' + (same ? ' cont' : '') + (m.user === h.me ? ' mine' : '') + (hl && m.ts === hl ? ' hl' : '') + '"><button class="slrxbtn" title="React" onclick="SL.rxFor=SL.rxFor===\'' + m.ts + '\'?null:\'' + m.ts + '\';SL.keepScroll=true;render()">☺</button>' + (same ? '<span class="sltime">' + d.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' }) + '</span>' : av)
         + '<div class="slbody">' + (same ? '' : '<div class="slwho"><b>' + esc(m.name) + '</b><span class="l3">' + d.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' }) + '</span></div>')
         + '<div class="sltext">' + mrkdwn(m.text, h.names) + (m.edited ? ' <span class="l3">(edited)</span>' : '') + '</div>'
         + (m.files.length ? '<div class="slfiles">' + m.files.map(function (f) { return '<a class="slfile" target="_blank" href="' + esc(safeUrl(f.url)) + '">📎 ' + esc(f.name) + '</a>'; }).join('') + '</div>' : '')
-        + (m.reactions.length ? '<div class="slreacts">' + m.reactions.map(function (r) { return '<span class="slreact">' + (EMO[r.name] || ':' + esc(r.name) + ':') + ' ' + r.count + '</span>'; }).join('') + '</div>' : '')
+        + (m.reactions.length || SL.rxFor === m.ts ? '<div class="slreacts">' + m.reactions.map(function (r) { return '<span class="slreact' + (r.me ? ' me' : '') + '" onclick="slackReact(\'' + ch + '\',\'' + m.ts + '\',\'' + esc(r.name) + '\',' + (r.me ? 'true' : 'false') + ')">' + (EMO[r.name] || ':' + esc(r.name) + ':') + ' ' + r.count + '</span>'; }).join('') + '</div>' : '')
+        + (SL.rxFor === m.ts ? '<div class="slpick">' + SLRX.map(function (x) { var mine = m.reactions.filter(function (r) { return r.name === x[0] && r.me; }).length; return '<button class="' + (mine ? 'on' : '') + '" onclick="slackReact(\'' + ch + '\',\'' + m.ts + '\',\'' + x[0] + '\',' + (mine ? 'true' : 'false') + ')">' + x[1] + '</button>'; }).join('') + '</div>' : '')
         + (!thread && m.replies ? '<button class="slreplies" onclick="SL.ch=\'' + ch + '\';SL.thread=\'' + m.ts + '\';' + (S.view === 'slack' ? '' : 'go(\'slack\');') + 'render();slackScroll()">' + m.replies + ' repl' + (m.replies === 1 ? 'y' : 'ies') + '</button>' : '')
         + '</div></div>';
       prev = m;
@@ -2236,6 +2311,26 @@ setInterval(function () {
   if (!ch || document.activeElement && document.activeElement.id === 'slbox' && document.activeElement.value) return;
   var b = document.querySelector('.slmsgs'); SL.keepScroll = b && b.scrollHeight - b.scrollTop - b.clientHeight > 80;
   slackLoad(ch, th);
+}, 8000);
+
+// The badges: what has come in, and what he has read in Slack itself. Six conversations a go,
+// so one round trip stays quick: the open one, anything unread, then the newest.
+setInterval(function () {
+  if (document.hidden || S.view !== 'slack' || !SL.list || SL.unBusy) return;
+  var chans = SL.list.channels || [], ids = [];
+  var add = function (id) { if (id && ids.indexOf(id) < 0 && ids.length < 6) ids.push(id); };
+  add(SL.ch);
+  chans.forEach(function (c) { if (slackUn(c) > 0) add(c.id); });
+  chans.slice(0, 4).forEach(function (c) { add(c.id); });
+  if (!ids.length) return;
+  SL.unBusy = true;
+  api('slackUnread', { ids:ids }).then(function (r) {
+    SL.unBusy = false;
+    Object.keys(r || {}).forEach(function (id) { SL.un[id] = r[id]; });
+    // Still looking at it, so Slack should keep it read, like it does there.
+    if (SL.ch && r[SL.ch] && r[SL.ch].unread) slackSeen(SL.ch, r[SL.ch].ts);
+    if (S.view === 'slack') { SL.keepScroll = true; render(); }
+  }).catch(function () { SL.unBusy = false; });
 }, 30000);
 
 
