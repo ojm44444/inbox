@@ -71,13 +71,25 @@ async function voice(a: string, to: string) {
  * whatever its age, plus the last two days read as well, so reading one on your phone greys it out
  * here instead of hiding it. Out of the inbox in Gmail (archived, binned, moved) = off this page.
  */
-/** Which Gmail tab a message sits on. Gmail's own sidebar count is Primary only. */
-function tabOf(m: any) {
-  const L = (m && m.labelIds) || [];
-  if (L.indexOf('CATEGORY_PROMOTIONS') >= 0) return 'promotions';
-  if (L.indexOf('CATEGORY_UPDATES') >= 0) return 'updates';
-  if (L.indexOf('CATEGORY_SOCIAL') >= 0) return 'social';
-  if (L.indexOf('CATEGORY_FORUMS') >= 0) return 'forums';
+/**
+ * Which Gmail tab a thread sits on, and so which of them Gmail counts: its sidebar number is
+ * Primary alone. Gmail files a thread by its newest message that is still IN the inbox, not by its
+ * newest message full stop: Owen's own reply carries no category, and an old Updates message in the
+ * same thread must not drag it out of Primary. "category:" searches cannot be used for this, they
+ * match a thread if ANY message in it matches, which put a Primary thread in Updates on 29 Nov.
+ */
+function tabOf(msgs: any) {
+  const list: any[] = ([] as any[]).concat(msgs || []);
+  let pick: string[] | null = null;
+  for (let i = list.length - 1; i >= 0; i--) {
+    const L = (list[i] && list[i].labelIds) || [];
+    if (L.indexOf('INBOX') >= 0) { pick = L; break; }
+  }
+  if (!pick) pick = (list[list.length - 1] && list[list.length - 1].labelIds) || [];
+  if (pick.indexOf('CATEGORY_PROMOTIONS') >= 0) return 'promotions';
+  if (pick.indexOf('CATEGORY_UPDATES') >= 0) return 'updates';
+  if (pick.indexOf('CATEGORY_SOCIAL') >= 0) return 'social';
+  if (pick.indexOf('CATEGORY_FORUMS') >= 0) return 'forums';
   return 'primary';
 }
 
@@ -121,28 +133,22 @@ async function pullInbox(a: string) {
       const mine = OWN.test(from.email) && !OWN.test(to);
       let v = ''; try { v = unread[id] ? await voice(a, from.email) : ''; } catch { v = ''; }
       await x('INSERT INTO inbox_emails (id, account, kind, gmail_tab, from_name, from_email, to_email, subject, snippet, thread_text, voice_examples, received_at, gmail_url, msg_id, history_id) VALUES ('
-        + [id, a, 'in', tabOf(last), from.name, from.email, to, header(last, 'Subject') || '(no subject)', unhtml(last.snippet), text, v].map(lit).join(', ')
+        + [id, a, 'in', tabOf(ms), from.name, from.email, to, header(last, 'Subject') || '(no subject)', unhtml(last.snippet), text, v].map(lit).join(', ')
         + ', to_timestamp(' + Math.floor(Number(last.internalDate) / 1000) + '), ' + lit(await gurl(a, 'inbox', threadOf(id))) + ', ' + lit(header(last, 'Message-ID')) + ', ' + lit(String(th.historyId || '')) + ') ON CONFLICT (id) DO NOTHING');
       if (mine) await x("UPDATE inbox_emails SET category = 'chase', why = 'You wrote last, waiting on them', sorted_at = now() WHERE id = " + lit(id));
       added++;
     }
-    // Rows saved before tabs were mirrored have no tab yet. Filled in from Gmail's own category
-    // lists, and only while any are still missing: once they all have one this never runs again.
-    const noTab: string[] = (await q('SELECT id FROM inbox_emails WHERE gmail_tab IS NULL AND id IN (' + ids.map(lit).join(',') + ')')).map((r: any) => r.id);
-    if (noTab.length) {
-      const seenTab: Record<string, string> = {};
-      for (const c of ['promotions', 'updates', 'social', 'forums']) {
-        let p2 = '';
-        for (let k = 0; k < 3; k++) {
-          const lst = await gmail(a, 'threads?maxResults=100&q=' + encodeURIComponent('in:inbox category:' + c) + (p2 ? '&pageToken=' + p2 : ''));
-          for (const t of lst.threads || []) seenTab[rowId(a, t.id)] = c;
-          p2 = lst.nextPageToken || ''; if (!p2) break;
-        }
-      }
-      const byTab: Record<string, string[]> = {};
-      for (const id of noTab) { const c = seenTab[id] || 'primary'; (byTab[c] = byTab[c] || []).push(id); }
-      for (const c of Object.keys(byTab)) await x('UPDATE inbox_emails SET gmail_tab = ' + lit(c) + ' WHERE id IN (' + byTab[c].map(lit).join(',') + ')');
+    // Rows saved before tabs were mirrored have no tab yet. Read off each thread's own labels, the
+    // only answer that agrees with Gmail, 50 a run so no run ever overruns. Once they all have one
+    // this stops running: the tab is set at insert from then on.
+    const noTab: string[] = (await q('SELECT id FROM inbox_emails WHERE gmail_tab IS NULL AND id IN (' + ids.map(lit).join(',') + ') LIMIT 50')).map((r: any) => r.id);
+    const byTab: Record<string, string[]> = {};
+    for (const id of noTab) {
+      let c = 'primary';
+      try { c = tabOf((await gmail(a, 'threads/' + threadOf(id) + '?format=minimal')).messages || []); } catch { c = 'primary'; }
+      (byTab[c] = byTab[c] || []).push(id);
     }
+    for (const c of Object.keys(byTab)) await x('UPDATE inbox_emails SET gmail_tab = ' + lit(c) + ' WHERE id IN (' + byTab[c].map(lit).join(',') + ')');
     // Marked unread again in Gmail: back on the list ('gone' ones too would be wrong: Done with stays done).
     const uIds = ids.filter((id) => unread[id]);
     if (uIds.length) await x("UPDATE inbox_emails SET status = 'open', gmail_done = false, done_at = NULL WHERE status IN ('done', 'to_claude') AND gmail_done AND done_at < now() - interval '10 minutes' AND id IN (" + uIds.map(lit).join(',') + ')');
