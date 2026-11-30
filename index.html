@@ -1840,14 +1840,14 @@ function planView() {
   answered on Moon's round page too, because both write the same row in copy_pool. Use puts it in the next
   round's hook bank. Bin means it never comes round again.
 */
-var CP = { at:0, busy:false, suggest:[], approved:[], waiting:0, binned:0, useCap:3, error:'', open:false, show:12 };
+var CP = { at:0, busy:false, suggest:[], approved:[], pending:[], waiting:0, binned:0, useCap:3, error:'', open:false, show:12 };
 var CP_SRC = { yours:'Your own line', goodcopy:'Good Copy group', swipe:'Post inspiration folder', research:'The research', owen:'You added this' };
 function copyLoad(force) {
   if (CP.busy || (!S.token && !stOk()) || (!force && Date.now() - CP.at < 120000)) return;
   CP.busy = true;
   hubPost(HUB_SRC.moon.saves, { kind:'reviewHub', op:'copy' }).then(function (j) {
     CP.suggest = j.suggest || []; CP.approved = j.approved || []; CP.waiting = j.waiting || 0;
-    CP.binned = j.binned || 0; CP.useCap = j.useCap || 3; CP.sheet = j.sheet || ''; CP.error = '';
+    CP.binned = j.binned || 0; CP.useCap = j.useCap || 3; CP.sheet = j.sheet || ''; CP.pending = j.pending || []; CP.error = '';
   }).catch(function (e) { CP.error = e.message; }).then(function () { CP.busy = false; CP.at = Date.now(); if (S.view === 'review') render(); });
 }
 function copyDecide(id, status, edit) {
@@ -1861,6 +1861,19 @@ function copyDecide(id, status, edit) {
   hubPost(HUB_SRC.moon.saves, { kind:'reviewHub', op:'copyDecide', id:id, status:status, edited:edited || undefined })
     .then(function () { toast(status === 'use' ? 'In the next round' : 'Binned, it will not come back'); copyLoad(true); })
     .catch(function (e) { toast('Not saved: ' + e.message, true); copyLoad(true); });
+}
+/*
+  The words off a post he saved to the Good Copy group. TikTok will not hand the on-screen text to a server, so
+  this is the only way that source ever becomes lines rather than nineteen links. The post opens in TikTok, he
+  reads the words off it and types them here; it goes in already approved, because he rated it enough to save it.
+*/
+function copyWords(i) {
+  var p = CP.pending[i]; if (!p) return;
+  var t = ((document.getElementById('cpw' + i) || {}).value || '').trim();
+  if (!t) { toast('Type the words that were on the screen', true); return; }
+  hubPost(HUB_SRC.moon.saves, { kind:'reviewHub', op:'copyWords', url:p.url, copy:t })
+    .then(function (j) { toast('Got it' + (j.left ? ', ' + j.left + ' to go' : ', that was the last one')); copyLoad(true); })
+    .catch(function (e) { toast('Not saved: ' + e.message, true); });
 }
 function copyAdd() {
   var t = ((document.getElementById('cpadd') || {}).value || '').trim();
@@ -1878,7 +1891,15 @@ function copyView() {
   if (CP.error) return h + '<div class="hubwarn">Copy did not load: ' + esc(CP.error) + ' <button class="hubbtn ghost" onclick="copyLoad(true)">Try again</button></div></details>';
   h += '<p class="planrule">Your own lines first with what they did, then the Good Copy group, the post inspiration folder (what is working now, not all-time) and the research. '
     + 'Use puts it in the next round. Bin means never again. ' + CP.approved.length + ' approved so far' + (CP.binned ? ', ' + CP.binned + ' binned' : '') + '.</p>';
-  if (CP.waiting) h += '<div class="hubwarn">' + CP.waiting + ' posts you saved to <b>Good Copy :)</b> still have no words on them. TikTok will not give the on-screen text to a server, so those can only come from you.</div>';
+  if (CP.pending.length) {
+    h += '<div class="hubwarn">' + CP.pending.length + ' posts you saved to <b>Good Copy :)</b> have no words on them. TikTok will not give the on-screen text to a server, so these can only come from you. Open one, read the words off it, type them in.</div>';
+    CP.pending.slice(0, 6).forEach(function (p, i) {
+      h += '<div class="hubrow"><span class="t">' + esc(p.kind || 'Video') + (p.account ? ' from @' + esc(p.account) : '')
+        + '<small><a target="_blank" rel="noopener" href="' + esc(safeUrl(p.url)) + '">open the post \u2197</a></small></span></div>'
+        + '<div class="hubnote"><textarea id="cpw' + i + '" placeholder="The words that were on the screen"></textarea><button class="hubbtn yes" onclick="copyWords(' + i + ')">Save</button></div>';
+    });
+    if (CP.pending.length > 6) h += '<div class="hubrow dim"><span class="t">and ' + (CP.pending.length - 6) + ' more after these</span></div>';
+  }
   if (!n) h += '<div class="hubrow dim"><span class="t">Nothing new waiting' + (CP.busy ? ', looking…' : '') + '. Save a post to the Good Copy group or add a row to the post inspiration sheet and it shows up here.</span></div>';
   CP.suggest.slice(0, CP.show).forEach(function (s) {
     var meta = (CP_SRC[s.source] || s.source) + ' · ' + (s.why || '');
