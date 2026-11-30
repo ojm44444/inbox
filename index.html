@@ -1825,6 +1825,73 @@ function planView() {
   });
   return h + '</details>';
 }
+/*
+  THE COPY SECTION (30 Nov 2026). Owen: "each round should have suggested stuff based on data but then all
+  suggestions of what is working NOW based on our research, whatsapp and post inspo mega folder, approved by
+  the plan AND the copy section on inbox."
+
+  Moon's rounds had been going out on the same five lines for weeks, one of them a hook that had already run
+  sixteen times, because nothing ever asked him about any of the others. Everything was already in the
+  building: 488 usable lines in his post inspiration sheet, 19 posts he had saved to the "Good Copy :)"
+  WhatsApp group, and his own on-screen copy joined to what each line actually did. None of it was connected
+  to a screen.
+
+  This is a list, not the card deck above: he goes down it fast, Use or Bin, and a line he answers here is
+  answered on Moon's round page too, because both write the same row in copy_pool. Use puts it in the next
+  round's hook bank. Bin means it never comes round again.
+*/
+var CP = { at:0, busy:false, suggest:[], approved:[], waiting:0, binned:0, useCap:3, error:'', open:false, show:12 };
+var CP_SRC = { yours:'Your own line', goodcopy:'Good Copy group', swipe:'Post inspiration folder', research:'The research', owen:'You added this' };
+function copyLoad(force) {
+  if (CP.busy || (!S.token && !stOk()) || (!force && Date.now() - CP.at < 120000)) return;
+  CP.busy = true;
+  hubPost(HUB_SRC.moon.saves, { kind:'reviewHub', op:'copy' }).then(function (j) {
+    CP.suggest = j.suggest || []; CP.approved = j.approved || []; CP.waiting = j.waiting || 0;
+    CP.binned = j.binned || 0; CP.useCap = j.useCap || 3; CP.sheet = j.sheet || ''; CP.error = '';
+  }).catch(function (e) { CP.error = e.message; }).then(function () { CP.busy = false; CP.at = Date.now(); if (S.view === 'review') render(); });
+}
+function copyDecide(id, status, edit) {
+  var edited = '';
+  if (edit) {
+    var cur = CP.suggest.filter(function (x) { return x.id === id; })[0];
+    edited = (window.prompt('Change the wording, then OK. It goes in as yours.', cur ? cur.text : '') || '').trim();
+    if (!edited) return;
+  }
+  CP.suggest = CP.suggest.filter(function (x) { return x.id !== id; }); render();
+  hubPost(HUB_SRC.moon.saves, { kind:'reviewHub', op:'copyDecide', id:id, status:status, edited:edited || undefined })
+    .then(function () { toast(status === 'use' ? 'In the next round' : 'Binned, it will not come back'); copyLoad(true); })
+    .catch(function (e) { toast('Not saved: ' + e.message, true); copyLoad(true); });
+}
+function copyAdd() {
+  var t = ((document.getElementById('cpadd') || {}).value || '').trim();
+  if (!t) { toast('Type the line first', true); return; }
+  hubPost(HUB_SRC.moon.saves, { kind:'reviewHub', op:'copyDecide', text:t, status:'use' })
+    .then(function () { var el = document.getElementById('cpadd'); if (el) el.value = ''; toast('Added to the pool'); copyLoad(true); })
+    .catch(function (e) { toast('Not added: ' + e.message, true); });
+}
+function copyView() {
+  if (!S.token && !stOk()) return '';
+  copyLoad();
+  var n = CP.suggest.length;
+  var h = '<details class="hubsec"' + (CP.open ? ' open' : '') + ' ontoggle="CP.open=this.open">'
+    + '<summary class="hublab">Copy to try <em>' + n + '</em></summary>';
+  if (CP.error) return h + '<div class="hubwarn">Copy did not load: ' + esc(CP.error) + ' <button class="hubbtn ghost" onclick="copyLoad(true)">Try again</button></div></details>';
+  h += '<p class="planrule">Your own lines first with what they did, then the Good Copy group, the post inspiration folder (what is working now, not all-time) and the research. '
+    + 'Use puts it in the next round. Bin means never again. ' + CP.approved.length + ' approved so far' + (CP.binned ? ', ' + CP.binned + ' binned' : '') + '.</p>';
+  if (CP.waiting) h += '<div class="hubwarn">' + CP.waiting + ' posts you saved to <b>Good Copy :)</b> still have no words on them. TikTok will not give the on-screen text to a server, so those can only come from you.</div>';
+  if (!n) h += '<div class="hubrow dim"><span class="t">Nothing new waiting' + (CP.busy ? ', looking…' : '') + '. Save a post to the Good Copy group or add a row to the post inspiration sheet and it shows up here.</span></div>';
+  CP.suggest.slice(0, CP.show).forEach(function (s) {
+    var meta = (CP_SRC[s.source] || s.source) + ' · ' + (s.why || '');
+    h += '<div class="hubrow"><span class="t">' + esc(s.text) + '<small>' + esc(meta) + '</small></span>'
+      + '<button class="hubbtn yes sm" onclick="copyDecide(' + s.id + ',\'use\')">Use</button>'
+      + '<button class="hubbtn ghost sm" onclick="copyDecide(' + s.id + ',\'use\',1)">Edit</button>'
+      + '<button class="hubbtn ghost sm" onclick="copyDecide(' + s.id + ',\'bin\')">Bin</button></div>';
+  });
+  if (n > CP.show) h += '<div class="hubrow dim" onclick="CP.show+=20;render()"><span class="t">Show ' + Math.min(20, n - CP.show) + ' more of ' + n + '</span></div>';
+  h += '<div class="hubnote"><textarea id="cpadd" placeholder="A line of your own, word for word"></textarea><button class="hubbtn yes" onclick="copyAdd()">Add it</button></div>';
+  if (CP.sheet) h += '<p class="hubfoot">The post inspiration sheet: <a target="_blank" rel="noopener" href="' + esc(safeUrl(CP.sheet)) + '">open it ↗</a></p>';
+  return h + '</details>';
+}
 function reviewView() {
   hubLoad();
   var f = S.rvP || 'all', all = hubAll(), c = all[0], total = reviewNeeds().length;
@@ -1844,7 +1911,7 @@ function reviewView() {
     var upnext = all.slice(1, 6);
     if (upnext.length) h += '<div class="hubsec"><div class="hublab">Up next</div>' + upnext.map(function (x) { return '<div class="hubrow" onclick="hubSkipTo(' + esc(JSON.stringify(x.pid + ':' + x.id)) + ')"><span class="hubdot" style="--c:' + HUB_SRC[x.pid].color + '"></span><span class="t">' + esc(x.title) + '</span><span class="m">' + esc(HUB_SRC[x.pid].name) + '</span></div>'; }).join('') + (all.length > 6 ? '<div class="hubrow dim">and ' + (all.length - 6) + ' more</div>' : '') + '</div>';
   } else if (HUB.at || !S.token) h += '<article class="hubcard empty"><h2 class="hubtitle">All caught up</h2><p>Nothing waits on you' + (f === 'all' ? '' : ' in ' + esc(HUB_SRC[f].name)) + '. New cards land here as each chat finishes work.</p></article>';
-  h += planView();
+  h += planView() + copyView();
   // Things to do inside a tool (Moon's Approve page, the section test): a link each.
   var extra = hubPids().filter(function (p) { return f === 'all' || f === p; }).reduce(function (a, p) { return a.concat(((HUB.p[p] || {}).extra || []).map(function (x) { x.pid = p; return x; })); }, []);
   if (extra.length) h += '<div class="hubsec"><div class="hublab">To do inside the tools</div>' + extra.map(function (x) { return '<a class="hubrow" target="_blank" rel="noopener" href="' + esc(safeUrl(x.href)) + '"><span class="hubdot" style="--c:' + HUB_SRC[x.pid].color + '"></span><span class="t">' + esc(x.title) + '<small>' + esc((x.lines || []).join(' · ')) + '</small></span><span class="m">' + esc(x.button || 'Open') + ' ↗</span></a>'; }).join('') + '</div>';
