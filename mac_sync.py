@@ -122,16 +122,67 @@ def _html(text):
     import html
     return ''.join('<div>%s</div>' % (html.escape(l) if l.strip() else '<br>') for l in text.split('\n'))
 
+# Finding the right note (1 Dec 2026, Owen: "I click Save, or I delete something, and it actually
+# hasn't changed"). Apple Notes ids are not stable: iCloud recreates a note after it syncs and the
+# id moves to another note, so an edit could land on the wrong one or on nothing. So every write
+# checks the note it is about to touch still has the title and the time the tool last saw, and if
+# the id has moved it finds the note by its title instead. If it cannot be sure, it refuses.
+PICK_JS = """
+function same(a, b) { return String(a || '').trim().slice(0, 60).toLowerCase() === String(b || '').trim().slice(0, 60).toLowerCase(); }
+function fits(n, w) {
+  try {
+    if (w.title && !same(n.name(), w.title)) return false;
+    if (w.base && Math.abs(n.modificationDate() - new Date(w.base)) > 1500) return false;
+    return true;
+  } catch (e) { return false; }
+}
+function pick(N, id, w) {
+  try { var n = N.notes.byId(id); if (fits(n, w)) return n; } catch (e) {}
+  if (w.title) {
+    var c = [];
+    try { c = N.notes.whose({ name: w.title })(); } catch (e) { c = []; }
+    for (var i = 0; i < c.length; i++) if (fits(c[i], w)) return c[i];
+    // Same note, edited elsewhere since: say so rather than write over it.
+    for (var j = 0; j < c.length; j++) { try { if (same(c[j].name(), w.title)) throw new Error('That note changed somewhere else since. Reload and try again.'); } catch (e) { if (/changed somewhere else/.test(e.message)) throw e; } }
+  }
+  throw new Error('That note has moved in Apple Notes. Reload and try again.');
+}
+"""
+
 # Owen's edit replaces the note's text. Refused when the note changed on the Mac since he
 # opened it, or holds pictures or files (plain text would drop them).
-EDIT_JS = """
-var N = Application('Notes'); var x = N.notes.byId(%s); var a = %s;
+EDIT_JS = PICK_JS + r"""
+var N = Application('Notes'); var a = %s; var x = pick(N, %s, a);
 var att = 0; try { att = x.attachments().length; } catch (e) {}
 if (att) throw new Error('This note has pictures or files, edit it in Notes');
-if (a.base && Math.abs(x.modificationDate() - new Date(a.base)) > 1500) throw new Error('Changed on your Mac since, not saved');
-x.body = a.html; JSON.stringify({ title: x.name(), modified: x.modificationDate().toISOString() });
+x.body = a.html;
+delay(0.4);
+var got = x.plaintext().replace(/\s+/g, ' ').trim().slice(0, 40), want = a.plain.replace(/\s+/g, ' ').trim().slice(0, 40);
+if (want && got !== want) throw new Error('Apple Notes did not take the change. Try again in a moment.');
+JSON.stringify({ id: x.id(), title: x.name(), modified: x.modificationDate().toISOString() });
+"""
+
+# Delete: N.delete(note) can do nothing at all and still say it worked (seen 1 Dec 2026), so the
+# note deletes itself and we check it has really gone before telling him it has.
+DELETE_JS = PICK_JS + r"""
+var N = Application('Notes'); var w = %s; var x = pick(N, %s, w); var id = x.id();
+x.delete();
+delay(0.6);
+var gone = true;
+try { var y = N.notes.byId(id); gone = y.container().name() === 'Recently Deleted'; } catch (e) { gone = true; }
+if (!gone) throw new Error('Apple Notes would not delete it. Try again in a moment.');
+JSON.stringify('ok');
 """
 NEW_JS = "var N = Application('Notes'); var n = N.Note({ body: %s }); N.defaultAccount().defaultFolder().notes.push(n); JSON.stringify('ok')"
+
+def want(note_id, base):
+    """What the tool thinks this note is: its title, and when it last saw it. Used to make sure a
+    write lands on that note and not on whatever took its id over."""
+    try:
+        r = q("SELECT title, modified_at FROM inbox_mac WHERE id = '%s'" % esc(note_id)) or []
+    except Exception:
+        r = []
+    return {'title': (r[0].get('title') or '') if r else '', 'base': base or ''}
 
 def do_actions():
     for a in q("SELECT id, action, target, text FROM inbox_mac_actions WHERE done_at IS NULL ORDER BY id LIMIT 20") or []:
@@ -150,10 +201,14 @@ def do_actions():
                 osa("var N = Application('Notes'); N.activate(); N.notes.byId(%s).show(); JSON.stringify('ok')" % json.dumps(a['target']), 30)
             elif a['action'] == 'edit':
                 e = json.loads(a['text'])
-                r = osa(EDIT_JS % (json.dumps(a['target']), json.dumps({'html': _html(e['text']), 'base': e.get('base', '')})), 60)
-                x("UPDATE inbox_mac SET title = '%s', modified_at = '%s' WHERE id = '%s'" % (esc(r['title']), esc(r['modified']), esc(a['target'])))
+                w = want(a['target'], e.get('base', ''))
+                w.update({'html': _html(e['text']), 'plain': e['text']})
+                r = osa(EDIT_JS % (json.dumps(w), json.dumps(a['target'])), 60)
+                # The id can have moved under us; keep the tool pointing at the note it just wrote.
+                x("UPDATE inbox_mac SET id = '%s', title = '%s', modified_at = '%s' WHERE id = '%s'"
+                  % (esc(r['id']), esc(r['title']), esc(r['modified']), esc(a['target'])))
             elif a['action'] == 'delete':
-                osa("var N = Application('Notes'); N.delete(N.notes.byId(%s)); JSON.stringify('ok')" % json.dumps(a['target']), 60)
+                osa(DELETE_JS % (json.dumps(want(a['target'], '')), json.dumps(a['target'])), 60)
                 x("DELETE FROM inbox_mac WHERE id = '%s'" % esc(a['target']))
             elif a['action'] == 'move':
                 # Notes sort (13 Nov 2026): Lyrics moves a note into SONGS. Folder names are checked on the server.
