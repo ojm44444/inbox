@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="1795993978">
+<html lang="en" data-build="1796149280">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -657,6 +657,11 @@ a.mini { color:var(--text); }
 .slreacts, .slfiles { display:flex; gap:6px; flex-wrap:wrap; margin-top:4px; }
 .slreact { border:1px solid var(--line2); border-radius:12px; padding:1px 8px; font-size:12px; }
 .slfile { border:1px solid var(--line2); border-radius:8px; padding:4px 10px; font-size:12px; color:var(--text); text-decoration:none; }
+.gshead { display:flex; gap:6px; align-items:center; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--dim); padding:16px 16px 6px; border-top:1px solid var(--line); margin-top:8px; }
+.gshead svg { width:13px; height:13px; }
+.gsmsg { border-bottom:1px solid var(--line); padding:14px 16px; }
+.gsm { display:flex; gap:8px; align-items:baseline; margin-bottom:6px; }
+.gsbody { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.55; font-size:14px; }
 .slreplies { background:none; border:0; color:#5bb8ef; font-weight:600; font-size:12px; padding:2px 0; cursor:pointer; }
 /* Unread, the New line, mark read and reactions: Slack's own furniture (29 Nov). */
 .slrow { position:relative; }
@@ -1228,7 +1233,8 @@ function wire() {
   if (ta) ta.addEventListener('keydown', function (ev) { if ((ev.metaKey || ev.ctrlKey) && ev.key === 'Enter') { ev.preventDefault(); sendD(); } });
   if (ta) ta.addEventListener('input', function () { S.drafts[S.open] = ta.value; var sv = document.getElementById('savedflag'); if (sv) sv.style.display = 'none'; });
   var q = document.getElementById('q');
-  if (q) q.addEventListener('input', function () { S.f.q = q.value; var pos = q.selectionStart; render(); var n = document.getElementById('q'); n.focus(); n.setSelectionRange(pos, pos); });
+  if (q) q.addEventListener('input', function () { S.f.q = q.value; gsSoon(); var pos = q.selectionStart; render(); var n = document.getElementById('q'); n.focus(); n.setSelectionRange(pos, pos); });
+  if (q) q.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); clearTimeout(gsSoon.t); gsRun(true); } });
   var nq = document.getElementById('nq');
   if (nq) nq.addEventListener('input', function () { var pos = nq.selectionStart; noteSearch(nq.value); var n = document.getElementById('nq'); n.focus(); n.setSelectionRange(pos, pos); });
   document.querySelectorAll('iframe[data-mid]').forEach(fitFrame);
@@ -3122,6 +3128,89 @@ function timeline() {
   return h ? h + '</div>' : '<div class="empty" style="padding:20px">Nothing booked.</div>';
 }
 
+/**
+ * Search like Gmail (1 Dec 2026, Owen: "I just want Gmail, like it is on the phone, but on desktop").
+ * The box used to filter only what the tool was holding, so searching a name it had not sorted said
+ * "All clear". Now it asks Gmail itself, every inbox at once, and any thread it finds opens here
+ * with its whole history and a reply box that sends in that thread.
+ */
+var GS = { key:'', busy:false, res:null, err:'', open:null, thread:null, sending:false, draft:'' };
+function gsQ() { return String(S.f.q || '').trim(); }
+function gsRun(now) {
+  var q = gsQ();
+  if (q.length < 2) { GS.key = ''; GS.res = null; GS.err = ''; return; }
+  var acct = S.f.acct && ACCOUNTS[S.f.acct] && S.f.acct !== 'slack' ? S.f.acct : '';
+  var key = q + '|' + acct;
+  if (GS.key === key && !now) return;
+  GS.key = key; GS.busy = true; GS.res = null; GS.err = ''; render();
+  api('gmailSearch', { q:q, account:acct, limit:20 }).then(function (r) {
+    if (GS.key !== key) return;
+    GS.busy = false; GS.res = (r && r.threads) || []; GS.err = ((r && r.errors) || []).join(' · '); render();
+  }).catch(function (e) { if (GS.key !== key) return; GS.busy = false; GS.err = e.message; render(); });
+}
+function gsSoon() { clearTimeout(gsSoon.t); gsSoon.t = setTimeout(function () { gsRun(); }, 450); }
+function gsWho(from) { var m = String(from || '').match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>/); return { name:(m && m[1].trim()) || String(from || '').replace(/[<>]/g, '').trim(), email:(m && m[2]) || String(from || '') }; }
+function gsRows() {
+  if (gsQ().length < 2) return '';
+  var head = '<div class="gshead">' + I.search + 'In all your mail' + (S.f.acct && ACCOUNTS[S.f.acct] ? ', ' + esc(ACCOUNTS[S.f.acct].label) : ', every inbox') + (GS.busy ? ' <span class="l3">looking…</span>' : '') + '</div>';
+  if (GS.busy && !GS.res) return head + '<div class="skel" style="height:90px;margin:10px 14px"></div>';
+  if (!GS.res) return head + '<div class="l3" style="padding:10px 16px">Asking Gmail…</div>';
+  if (!GS.res.length) return head + '<div class="empty">' + (GS.err ? esc(GS.err) : 'Gmail has nothing for that either.') + '</div>';
+  return head + (GS.err ? '<div class="warn">' + esc(GS.err) + '</div>' : '') + GS.res.map(function (t) {
+    var w = gsWho(t.from), open = GS.open && GS.open.thread_id === t.thread_id;
+    return '<div class="row' + (open ? ' on' : '') + ' read" onclick="gsOpen(\'' + esc(t.account) + '\',\'' + esc(t.thread_id) + '\',\'' + esc(t.me || '') + '\')">'
+      + '<div class="rowav" style="background:' + hue(w.email) + '">' + esc(initials(w.name || w.email)) + '</div>'
+      + '<div style="min-width:0"><div class="who">' + esc(w.name || w.email) + (t.messages > 1 ? '<span class="badge">' + t.messages + '</span>' : '') + '</div>'
+      + '<div class="l2">' + esc(emo(t.subject || '(no subject)')) + '</div>'
+      + '<div class="l3">' + acctTag(t.account) + esc(emo(String(t.snippet || '').slice(0, 120))) + '</div></div>'
+      + '<div class="when">' + ago(t.date) + '</div></div>';
+  }).join('');
+}
+function gsOpen(acct, id, me) {
+  GS.open = { account:acct, thread_id:id, me:me || (GS.open && GS.open.me) || '' }; GS.thread = null; GS.draft = '';
+  S.open = null; S.phoneOpen = true; render();
+  api('gmailThread', { account:acct, thread_id:id }).then(function (r) { GS.thread = r; render(); })
+    .catch(function (e) { GS.thread = { error:e.message }; render(); });
+}
+function gsClose() { GS.open = null; GS.thread = null; S.phoneOpen = false; render(); }
+function gsDetail() {
+  var t = GS.thread, o = GS.open;
+  var h = '<section class="detail' + (S.phoneOpen ? ' open' : '') + '"><div class="dhead"><div style="display:flex;gap:8px;align-items:flex-start">'
+    + '<button class="iconbtn back" onclick="gsClose()">' + I.back + '</button><h2 style="flex:1">' + esc((t && t.subject) || 'Loading…') + '</h2></div>'
+    + '<div class="meta">' + acctTag(o.account) + '<span class="chip">From your Gmail</span>' + ((t && t.messages) ? '<span class="chip">' + t.messages.length + (t.messages.length === 1 ? ' message' : ' messages') + '</span>' : '')
+    + '<span style="flex:1"></span>' + (o.me ? '<a class="btn ghost sm" target="_blank" href="https://mail.google.com/mail/?authuser=' + encodeURIComponent(o.me) + '#all/' + esc(o.thread_id) + '">' + I.gmail + 'Open in Gmail</a>' : '') + '</div></div><div class="dbody">';
+  if (!t) return h + '<div class="skel" style="height:220px;margin:16px"></div></section>';
+  if (t.error) return h + '<div class="empty">' + esc(t.error) + '</div></section>';
+  h += (t.messages || []).map(function (m) {
+    var w = gsWho(m.from);
+    return '<div class="gsmsg"><div class="gsm"><b>' + esc(w.name || w.email) + '</b><span class="l3">' + esc(w.email) + '</span><span style="flex:1"></span><span class="l3">' + esc(new Date(m.date).toLocaleString('en-GB', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })) + '</span></div>'
+      + '<div class="gsbody">' + linkify(esc(m.text || '')) + '</div></div>';
+  }).join('');
+  h += '<div class="composer"><div class="ch">' + I.pen + 'Reply in this thread</div>'
+    + '<textarea id="gsreply" oninput="GS.draft=this.value">' + esc(GS.draft) + '</textarea>'
+    + '<div class="cf"><button class="btn pri" onclick="gsSend()"' + (GS.sending ? ' disabled' : '') + '>' + I.send + (GS.sending ? 'Sending…' : 'Send') + '</button>'
+    + '<span class="l3">Goes from your ' + esc((ACCOUNTS[o.account] || {}).label || o.account) + ' inbox, in this thread. Five seconds to take it back.</span></div></div>';
+  return h + '</div></section>';
+}
+function gsSend() {
+  var b = document.getElementById('gsreply'), text = (b ? b.value : GS.draft).trim();
+  if (!text || GS.sending || !GS.open) return;
+  var o = GS.open, undone = false;
+  GS.sending = true; GS.draft = text; render();
+  var u = document.createElement('div'); u.className = 'toast show';
+  u.innerHTML = 'Sending… <button class="btn sm">Undo</button>';
+  u.querySelector('button').onclick = function () { undone = true; u.remove(); GS.sending = false; render(); toast('Not sent'); };
+  document.body.appendChild(u);
+  setTimeout(function () {
+    if (undone) return;
+    u.remove();
+    api('threadReply', { account:o.account, thread_id:o.thread_id, text:text }).then(function (r) {
+      GS.sending = false; GS.draft = ''; toast('Sent to ' + ((r && r.to) || 'them'));
+      if (GS.open && GS.open.thread_id === o.thread_id) gsOpen(o.account, o.thread_id, o.me);
+    }).catch(function (e) { GS.sending = false; render(); fail(e); });
+  }, 5000);
+}
+
 function list() {
   var title = S.view === 'all' ? (S.f.acct && ACCOUNTS[S.f.acct] ? ACCOUNTS[S.f.acct].label + ' inbox' : 'All mail') : pileOf(S.view).title, sub = S.view === 'all' ? (S.f.acct ? 'Newest first. Tap one to open it.' : 'Every email, sorted.') : pileOf(S.view).help;
   var chats = Object.keys(CHAT_COLOURS);
@@ -3139,8 +3228,9 @@ function list() {
   if (errs.length) h += '<div class="warn">' + esc(errs.join(' · ').slice(0, 240)) + '</div>';
   if (S.loading) return h + '<div class="rows">' + '<div class="skel"></div>'.repeat(8) + '</div></section>';
   var l = pileList(S.view);
-  if (!l.length) return h + '<div class="rows"><div class="empty"><b>All clear</b>' + (uRead() ? 'No unread here. Tap All to see read ones.' : 'Nothing here.') + '</div></div></section>';
+  if (!l.length && gsQ().length < 2) return h + '<div class="rows"><div class="empty"><b>All clear</b>' + (uRead() ? 'No unread here. Tap All to see read ones.' : 'Nothing here.') + '</div></div></section>';
   h += '<div class="rows">';
+  if (!l.length) h += '<div class="empty" style="padding:14px 16px"><b>Nothing open here for that</b>Everything Gmail has is below.</div>';
   l.forEach(function (g) {
     var e = g.items[0], chase = e.kind === 'chase' || e.kind === 'owed', prom = e.kind === 'promise', read = !g.unread.length;
     var who = g.isChat && S.view !== 'all' ? chatShort(g.chat) + ' chat' : chase || prom ? 'To ' + (e.from_name || e.to_email) : (e.from_name || e.from_email);
@@ -3154,7 +3244,7 @@ function list() {
       + '<div class="l2">' + esc(emo(l2)) + '</div><div class="l3">' + (g.isChat ? '' : acctTag(e.account)) + esc(emo(prom ? '"' + e.snippet + '"' : (e.why || e.snippet))) + '</div></div>'
       + '<div class="when">' + when + (S.view === 'all' ? '<span class="pd"><span class="dot" style="background:' + pileOf(g.pile).color + '"></span></span>' : '') + '</div></div>';
   });
-  return h + '</div></section>';
+  return h + gsRows() + '</div></section>';
 }
 
 // A chat group's distinct problems: same subject (numbers and ids taken out) is one problem.
@@ -3170,6 +3260,7 @@ function issues(g) {
 }
 
 function detail() {
+  if (GS.open) return gsDetail();
   var g = current();
   if (!g) return '<section class="detail"><div class="placeholder"><div>' + I.inbox.replace('<svg', '<svg style="width:34px;height:34px;opacity:.5"') + '<div style="margin-top:10px">Pick an email</div><div style="margin-top:6px;font-size:12px">J / K move · E read · U unread · W reply · / search</div></div></div></section>';
   if (!g.isChat && g.items[0].account === 'slack') {
@@ -3316,9 +3407,9 @@ function bulkBar() {
 }
 function selIds() { var out = []; groups().forEach(function (g) { if (S.sel[g.id]) out = out.concat((S.f.unread && g.unread.length ? g.unread : g.items).map(function (e) { return e.id; })); }); return out; }
 
-function go(v) { S.menu = false; if (S.view !== 'person') S.prevView = S.view; S.view = v; S.open = null; S.phoneOpen = false; S.sel = {}; render(); }
+function go(v) { S.menu = false; GS.open = null; GS.thread = null; if (S.view !== 'person') S.prevView = S.view; S.view = v; S.open = null; S.phoneOpen = false; S.sel = {}; render(); }
 function openFrom(v, id) { S.view = v; S.open = id; S.phoneOpen = true; S.keepOpen = null; render(); autoRead(id); }
-function openG(id) { S.open = id; S.phoneOpen = true; S.keepOpen = null; render(); autoRead(id); }
+function openG(id) { GS.open = null; GS.thread = null; S.open = id; S.phoneOpen = true; S.keepOpen = null; render(); autoRead(id); }
 // Opening an email reads it, like Gmail (6 Nov 2026, Owen: "I have to do it all twice"). It stays on
 // screen until he moves on. Not for Reply, Chase and Fix: those wait for an answer or a fix.
 function autoRead(id) {
