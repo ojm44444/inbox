@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="1796149280">
+<html lang="en" data-build="1796149360">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1264,6 +1264,7 @@ function side() {
   }
   h += labelNav();
   var last = S.data && S.data.last && S.data.last.at;
+  if (PWA.prompt && !standalone()) h += '<button class="navmore" style="color:var(--text)" onclick="addToMac()">⬇ Add to my Mac</button>';
   return h + '</div><div class="sidefoot"><span style="flex:1">' + (S.stale ? 'Updating…' : last ? 'Synced ' + ago(last) + ' ago' : '') + '</span>'
     + '<button class="iconbtn" title="' + (S.theme === 'light' ? 'Light' : S.theme === 'dark' ? 'Dark' : 'Auto (follows your Mac)') + ' mode: tap to change" onclick="cycleTheme()">' + (S.theme === 'light' ? '☀️' : S.theme === 'dark' ? '🌙' : '🌓') + '</button>'
     + '<button class="iconbtn' + (S.refreshing ? ' spin' : '') + '" title="Check Gmail now (R)" onclick="refresh()">' + I.refresh + '</button>'
@@ -3135,6 +3136,22 @@ function timeline() {
  * with its whole history and a reply box that sends in that thread.
  */
 var GS = { key:'', busy:false, res:null, err:'', open:null, thread:null, sending:false, draft:'' };
+
+/**
+ * "Add to my Mac" (1 Dec 2026, Owen: "I want the ability to save it to my Mac, so I don't keep
+ * having to have it open as a tab"). One tap and Chrome makes it an app in his Applications with
+ * its own icon and window. The service worker caches nothing; it only exists so Chrome offers this.
+ */
+var PWA = { prompt:null, installed:false };
+try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) {}
+window.addEventListener('beforeinstallprompt', function (ev) { ev.preventDefault(); PWA.prompt = ev; render(); });
+window.addEventListener('appinstalled', function () { PWA.prompt = null; PWA.installed = true; toast('Added to your Mac'); render(); });
+function standalone() { try { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } }
+function addToMac() {
+  if (!PWA.prompt) { toast('Chrome menu, then Cast, Save and Share, then Install page as app', true); return; }
+  PWA.prompt.prompt();
+  PWA.prompt.userChoice.then(function () { PWA.prompt = null; render(); }).catch(function () { PWA.prompt = null; render(); });
+}
 function gsQ() { return String(S.f.q || '').trim(); }
 function gsRun(now) {
   var q = gsQ();
