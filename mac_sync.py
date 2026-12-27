@@ -5,7 +5,7 @@ Every minute: carries out what Owen did on the page (inbox_mac_actions: tick a r
 add one, open a note) and re-reads open reminders, so one ticked on his phone leaves the
 page within a minute. Every 5 minutes: every note (only changed ones are written). Writes only on change. Uses Moon's database helper, so no keys live here.
 """
-import datetime, hashlib, json, os, re, subprocess, sys, time
+import datetime, glob, hashlib, json, os, re, subprocess, sys, time
 sys.path.insert(0, os.path.expanduser('~/moon-dashboard/tools/snippets'))
 import moon
 
@@ -313,6 +313,35 @@ def sync_notes(state, notes):
         x("DELETE FROM inbox_mac WHERE kind = 'note'%s" % ((" AND id NOT IN (%s)" % ','.join("'%s'" % esc(i) for i in ids)) if ids else ''))
     state['note_h'] = new
 
+def claude_done(state):
+    """One line per Claude chat per day saying what it finished (its last wrap-up), last 14 days. The Inbox uses it to
+    suggest tasks he has already done. Reads only what was added to each chat since last time."""
+    seen, keep, cut = state.setdefault('cd_seen', {}), state.setdefault('cd', {}), time.time() - 14 * 86400
+    for f in glob.glob(os.path.expanduser('~/.claude/projects/*/*.jsonl')):
+        try: st = os.stat(f)
+        except OSError: continue
+        if st.st_mtime < cut or seen.get(f) == st.st_size: continue
+        at = seen.get(f, 0) if seen.get(f, 0) < st.st_size else 0
+        with open(f, 'rb') as fh:
+            fh.seek(at)
+            for l in fh:
+                if not l.endswith(b'\n'): break   # half written: next time
+                at += len(l)
+                if b'ccd_turn__wrap_up' not in l or b'"recap"' not in l: continue
+                try:
+                    j = json.loads(l)
+                    for c in j['message']['content']:
+                        if c.get('type') == 'tool_use' and c['name'].endswith('wrap_up') and c['input'].get('recap'):
+                            keep[os.path.basename(f)[:8] + ' ' + j['timestamp'][:10]] = {'at': j['timestamp'], 'text': str(c['input']['recap'])[:320]}
+                except Exception: pass
+        seen[f] = at
+    day = datetime.datetime.fromtimestamp(cut, datetime.timezone.utc).isoformat()
+    state['cd'] = keep = {k: v for k, v in keep.items() if v['at'] >= day}
+    rows = sorted(keep.values(), key=lambda r: r['at'], reverse=True)[:400]
+    if changed(state, 'cd_h', rows):
+        x("INSERT INTO app_settings (key, value) VALUES ('inbox_claude_done', '%s'::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value" % esc(json.dumps({'items': rows})))
+    return len(rows)
+
 def changed(state, kind, rows):
     """Only write when something changed, so the minute runs cost nothing most of the time."""
     h = hashlib.md5(json.dumps(rows, sort_keys=True, default=str).encode()).hexdigest()
@@ -342,6 +371,9 @@ if __name__ == '__main__':
             sync_notes(state, notes)
             state['notes_at'] = time.time()
         except Exception as e: status['notes_error'] = str(e)[:200]; state.pop('note_h', None)
+    if time.time() - state.get('cd_at', 0) > 15 * 60:
+        try: status['claude_done'] = claude_done(state); state['cd_at'] = time.time()
+        except Exception as e: status['claude_done_error'] = str(e)[:200]
     # "Synced X ago" on the page: refreshed every 15 minutes, or at once when something failed.
     if 'notes' in status or time.time() - state.get('status_at', 0) > 14 * 60 or any(k.endswith('error') for k in status):
         try:

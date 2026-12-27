@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="1798420000">
+<html lang="en" data-build="1798430000">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -894,6 +894,12 @@ a.iconbtn { display:inline-grid; place-items:center; color:inherit; }
 .fx { flex:1; } .fx h1 { font-size:34px; line-height:1.2; letter-spacing:-.025em; margin:0 0 10px; overflow-wrap:anywhere; text-wrap:balance; } .fxwhy { font-size:16px; color:var(--dim); margin:12px 0 0; } .fxbtns { display:flex; gap:8px; flex-wrap:wrap; margin:24px 0; } .fxbody { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.65; font-size:15px; color:var(--dim); }
 .fxpark { display:flex; gap:8px; align-items:center; margin-top:28px; background:var(--panel); border-radius:10px; padding:6px 6px 6px 14px; } .fxpark input { flex:1; min-width:0; border:0; background:none; outline:0; height:34px; } .fxpark:focus-within { box-shadow:0 0 0 2px var(--acc); }
 .notest { min-height:18px; font-size:12px; color:var(--faint); margin-bottom:6px; } .notest.bad { color:var(--fix); } .notelinks { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:10px; font-size:12.5px; }
+/* Email page and Already done? (27 Dec 2026) */
+.ems { margin-bottom:14px; } .emh { display:flex; align-items:center; gap:8px; position:sticky; top:0; z-index:2; background:var(--bg); padding:7px 10px; } .emh .ck { flex:none; } .emt { display:flex; align-items:center; gap:8px; border:0; background:none; color:var(--text); padding:4px 0; font-size:14px; cursor:pointer; white-space:nowrap; } .emt i { font-style:normal; font-size:12px; color:var(--faint); } .emt:hover i { color:var(--text); } .emh .btn { white-space:nowrap; } .emf { display:flex; }
+.app.mail:not(.wide) .emh .btn span { display:none; } .app.mail:not(.wide) .emf { display:none; }
+.bcln { display:flex; align-items:flex-start; gap:8px; } .bcln .bcl { flex:1; min-width:0; } .bcln .tkdone { width:17px; height:17px; margin-top:4px; } .bcln .tkdone::after { inset:-5px; } .bcln .tkdone svg { width:11px; height:11px; }
+.gc { cursor:default; } .gc details { font-size:12px; color:var(--dim); margin-top:3px; overflow-wrap:anywhere; } .gc summary { cursor:pointer; color:var(--faint); } .gc .gk, .gs { color:var(--reply); } .gb { display:flex; gap:6px; margin-top:7px; } .gbox { max-width:760px; }
+@media (max-width:900px) { .emh .btn span { display:none; } .emf { display:none; } .bcln .tkdone { width:22px; height:22px; } }
 /* Board (27 Dec 2026) */
 .bdpage { display:flex; flex-direction:column; min-width:0; min-height:0; height:100vh; padding:14px 18px 0; overflow:hidden; }
 .bdst { display:flex; align-items:center; gap:12px; margin:0 0 10px; font-size:13px; } .bdst > b { white-space:nowrap; display:flex; align-items:center; gap:7px; } .bdstl { display:flex; gap:6px; overflow-x:auto; min-width:0; scrollbar-width:none; } .bdsc { flex:none; display:flex; align-items:center; gap:6px; max-width:300px; background:var(--raise); border-radius:8px; padding:5px 10px; } .bdsc > button:first-child { border:0; background:none; color:var(--text); font-size:13px; padding:0; cursor:pointer; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .bdsc .tkdone { flex:none; }
@@ -1091,10 +1097,10 @@ function tabOk(e) { return !S.f.tab || tabOf(e) === S.f.tab; }
 // Tabs belong to the inbox, like Gmail: All mail only, and only where that inbox has tabs at all.
 // The piles (Reply, Learn, Noise, Chase) are his own sorting and must never be cut down by a Gmail
 // tab, which emptied them on 29 Nov.
-function tabView() { return S.view === 'all' && tabsHere().length > 0; }
+function tabView() { return S.view === 'all' && EM.by === 'new' && tabsHere().length > 0; }
 function setTab(t) { S.f.tab = t; try { localStorage.setItem('inboxTab', t); } catch (e) {} render(); }
 // All mail is the Gmail-like view: everything, read and unread. The piles stay unread-first.
-function uRead() { return S.view === 'all' ? !!S.f.unreadAll : !!S.f.unread; }
+function uRead() { return S.view === 'all' ? EM.by === 'new' && !!S.f.unreadAll : !!S.f.unread; }
 function uKey() { return S.view === 'all' ? 'unreadAll' : 'unread'; }
 function groups() {
   if (groups.keep) return groups.keep.slice();
@@ -1115,7 +1121,7 @@ function groups() {
 }
 function visible(g) { return uRead() ? g.unread.length > 0 || g.id === S.keepOpen : true; }
 function matches(g) {
-  if (S.view === 'all' && !g.items.some(inMail)) return false;
+  if (S.view === 'all' && !g.items.some(function (e) { return inMail(e) || e.kind === 'todo'; })) return false;
   if (S.f.chat && g.chat !== S.f.chat) return false;
   if (S.f.acct && !g.items.some(function (e) { return (e.account || 'personal') === S.f.acct; })) return false;
   if (tabView() && S.f.tab && !g.items.some(tabOk)) return false;
@@ -1141,6 +1147,7 @@ function pileList(p) {
   if (p === 'reply') l.sort(function (a, b) { return matters(b.items[0]) - matters(a.items[0]) || Date.parse(b.items[0].received_at) - Date.parse(a.items[0].received_at); });
   if (p === 'promise') l.sort(function (a, b) { var x = promDue(a.items[0]), y = promDue(b.items[0]); return (x ? x.d : 99) - (y ? y.d : 99) || Date.parse(a.items[0].received_at) - Date.parse(b.items[0].received_at); });
   else if (p === 'chase') l.sort(function (a, b) { return Date.parse(a.items[0].received_at) - Date.parse(b.items[0].received_at); });
+  if (p === 'all' && S.view === 'all' && EM.by !== 'new') return [].concat.apply([], emSecs(l).map(function (x) { return x.l; }));
   return l;
 }
 // Gmail counts unread INCOMING mail. His chases are emails he sent, so they never count here
@@ -1182,7 +1189,7 @@ function render1() {
 function phoneBar() {
   var b = document.getElementById('pbar'); if (!b) { b = document.createElement('nav'); b.id = 'pbar'; b.className = 'pbar'; document.body.appendChild(b); }
   var it = function (v, icon, label, n) { return '<button class="' + (S.view === v ? 'on' : '') + '" onclick="go(\'' + v + '\')">' + icon + '<span>' + label + '</span>' + (n ? '<i>' + n + '</i>' : '') + '</button>'; };
-  b.innerHTML = it('board', I.board, 'Board', clCount()) + it('tasks', PILE_ICON.todo, 'Tasks', tkCount()) + it('notes', I.note, 'Notes', 0) + it('review', I.check, 'Review', reviewNeeds().length) + it('whatsapp', I.wa, 'WhatsApp', waWaiting()) + '<button class="' + (S.menu ? 'on' : '') + '" onclick="S.menu=!S.menu;render()">' + I.board + '<span>Menu</span></button>';
+  b.innerHTML = it('board', I.board, 'Board', clCount()) + it('all', I.gmail, 'Email', emUnread()) + it('tasks', PILE_ICON.todo, 'Tasks', tkCount()) + it('notes', I.note, 'Notes', 0) + it('whatsapp', I.wa, 'WhatsApp', waWaiting()) + '<button class="' + (S.menu ? 'on' : '') + '" onclick="S.menu=!S.menu;render()">' + I.board + '<span>Menu</span></button>';
 }
 // ---- Quick sort (Owen, 8 Nov: "like Picnic ... so we could boss through stuff"). One unread email at a time:
 // swipe right = keep (stays unread), left = bin (Gmail bin, back for 30 days), up = sticky note, down = needs a reply.
@@ -1336,7 +1343,7 @@ function side() {
   var pile = function (k) { var p = pileOf(k), n = unreadCount(k); return '<button class="nav' + (S.view === k ? ' on' : '') + '" title="' + p.title + '" onclick="go(\'' + k + '\')"><span class="dot" style="background:' + p.color + '"></span><em class="lbl">' + p.title + '</em><span class="n">' + (n || '') + '</span></button>'; };
   var h = '<aside class="side"><div class="brand"><div class="logo">' + I.inbox + '</div><em class="lbl">Inbox</em></div><div class="sidescroll">'
     + '<button class="newmail" title="New email" onclick="newMail()">' + I.pen + '<em class="lbl">New email</em></button>'
-    + nv('board', I.board, 'Board', clCount()) + nv('notes', I.note, 'Notes') + nv('whatsapp', I.wa, 'WhatsApp', waWaiting()) + nv('review', I.check, 'Review', reviewNeeds().length) + nv('all', I.gmail, 'All mail', '', 'S.f.acct=\'\';')
+    + nv('board', I.board, 'Board', clCount()) + nv('all', I.gmail, 'Email', emUnread(), 'S.f.acct=\'\';') + nv('notes', I.note, 'Notes') + nv('whatsapp', I.wa, 'WhatsApp', waWaiting()) + nv('review', I.check, 'Review', reviewNeeds().length)
     + '<button class="navmore" onclick="S.sideMore=!S.sideMore;try{localStorage.setItem(\'inbox-more2\',S.sideMore?1:0)}catch(e){};render()">' + (S.sideMore ? '▾ Hide' : '▸ More') + '</button>';
   if (S.sideMore) {
     h += nv('home', I.home, 'Overview') + nv('tasks', PILE_ICON.todo, 'Task list') + nv('reading', I.book, 'Reading list') + pile('promise') + pile('chase') + nv('sticky', I.sticky, 'Sticky notes', stickyTotal())
@@ -1388,7 +1395,7 @@ function labelSelect(g) {
 S.sideMore = (function () { try { return localStorage.getItem('inbox-more2') === '1'; } catch (e) { return false; } })();
 function tabs() {
   if (window.innerWidth > 900) return '';
-  return '<div class="tabs">' + [['board', 'Board'], ['tasks', 'Tasks'], ['notes', 'Notes'], ['reading', 'To read']].map(function (t) { return '<div class="tab' + (S.view === t[0] ? ' on' : '') + '" onclick="go(\'' + t[0] + '\')">' + t[1] + '</div>'; }).join('') + '</div>';
+  return '<div class="tabs">' + [['board', 'Board'], ['all', 'Email'], ['tasks', 'Tasks'], ['notes', 'Notes']].map(function (t) { return '<div class="tab' + (S.view === t[0] ? ' on' : '') + '" onclick="go(\'' + t[0] + '\')">' + t[1] + '</div>'; }).join('') + '</div>';
 }
 
 function home() {
@@ -1486,8 +1493,7 @@ function reading() {
         var openA = S.openArt[e.id], read = isRead(e);
         h += '<article class="art' + (read ? ' read' : '') + '"><div class="arth" style="cursor:pointer" onclick="if(!event.target.closest(\'button\')){S.openArt[\'' + e.id + '\']=!S.openArt[\'' + e.id + '\'];render()}"><span class="artn">' + (i + 1) + '</span><div style="flex:1;min-width:0"><div class="artt">' + esc(e.subject) + '</div><div class="l3">' + ago(e.received_at) + ' ago</div></div>'
           + '<button class="btn sm" onclick="readOne(\'' + [e.id].concat(e.dupes || []).join(',') + '\',' + (read ? 'false' : 'true') + ')">' + (read ? I.dotc + 'Unread' : I.check + 'Read') + '</button>'
-          + '<button class="btn sm ghost" onclick="copyEmail(\'' + e.id + '\')">' + I.copy + 'Copy email</button>'
-          + '<button class="btn sm ghost" onclick="sendOne(\'' + e.id + '\')">' + I.send + 'Send to chat</button></div>'
+          + '<button class="btn sm ghost" onclick="copyEmail(\'' + e.id + '\')">' + I.copy + 'Copy email</button></div>'
           + (openA ? messages(e.id, e) : '<div class="artsnip">' + (sumLine(g.key, e.id) ? '<span class="sumline">' + I.spark + esc(sumLine(g.key, e.id)) + '</span>' : esc(e.snippet || '')) + '</div>') + '</article>';
       });
     }
@@ -3267,17 +3273,17 @@ function gsSend() {
 }
 
 function list() {
-  var title = S.view === 'all' ? (S.f.acct && ACCOUNTS[S.f.acct] ? ACCOUNTS[S.f.acct].label + ' inbox' : 'All mail') : pileOf(S.view).title, sub = S.view === 'all' ? (S.f.acct ? 'Newest first. Tap one to open it.' : 'Every email, sorted.') : pileOf(S.view).help;
+  var all = S.view === 'all', title = all ? 'Email' : pileOf(S.view).title, sub = all ? '' : pileOf(S.view).help;
   var chats = Object.keys(CHAT_COLOURS);
-  var h = '<section class="list">' + tabs() + '<div class="listhead"><div style="flex:1;min-width:0"><h1>' + title + '</h1><div class="sub">' + sub + '</div></div>'
+  var h = '<section class="list">' + tabs() + '<div class="listhead"><div style="flex:1;min-width:0"><h1>' + title + '</h1>' + (sub ? '<div class="sub">' + sub + '</div>' : '') + '</div>' + (all ? emFolders() : '')
     + (S.view === 'noise' && pileList('noise').length ? '<button class="btn sm" onclick="binNoise()">' + I.bin + 'Bin all</button>' : '')
     + '<button class="iconbtn' + (S.refreshing ? ' spin' : '') + '" onclick="refresh()" title="Check Gmail now">' + I.refresh + '</button></div>'
     + '<div class="filters"><div class="search">' + I.search + '<input id="q" placeholder="Search sender, subject, words" value="' + esc(S.f.q) + '"></div>'
-    + '<div class="chips"><button class="fchip' + (uRead() ? ' on' : '') + '" onclick="setF(\'' + uKey() + '\',true)">Unread</button><button class="fchip' + (!uRead() ? ' on' : '') + '" onclick="setF(\'' + uKey() + '\',false)">All</button>'
+    + (all ? '<div class="chips">' + emSeg() : '<div class="chips">') + (all && EM.by !== 'new' ? '' : '<button class="fchip' + (uRead() ? ' on' : '') + '" onclick="setF(\'' + uKey() + '\',true)">Unread</button><button class="fchip' + (!uRead() ? ' on' : '') + '" onclick="setF(\'' + uKey() + '\',false)">All</button>')
     + '</div><div class="chips acctbar"><button class="achip' + (!S.f.acct ? ' on' : '') + '" onclick="setF(\'acct\',\'\')">All inboxes</button>'
     + Object.keys(ACCOUNTS).map(function (a) { var n = acctUnread(a); return '<button class="achip' + (S.f.acct === a ? ' on' : '') + '" style="--c:' + ACCOUNTS[a].color + '" onclick="setF(\'acct\',\'' + a + '\')"><span class="dot" style="background:' + ACCOUNTS[a].color + '"></span>' + ACCOUNTS[a].label + (n ? '<b>' + n + '</b>' : '') + '</button>'; }).join('')
 
-    + '<select class="fsel" onchange="setF(\'chat\',this.value)"><option value="">Any project</option>' + chats.map(function (c) { return '<option value="' + esc(c) + '"' + (S.f.chat === c ? ' selected' : '') + '>' + esc(chatShort(c)) + '</option>'; }).join('') + '</select></div>' + (tabView() ? tabBar() : '') + '</div>';
+    + (all && EM.by !== 'new' ? '' : '<select class="fsel" onchange="setF(\'chat\',this.value)"><option value="">Any project</option>' + chats.map(function (c) { return '<option value="' + esc(c) + '"' + (S.f.chat === c ? ' selected' : '') + '>' + esc(chatShort(c)) + '</option>'; }).join('') + '</select>') + '</div>' + (tabView() ? tabBar() : '') + '</div>';
   var errs = ((S.data && S.data.errors) || []).concat((S.data && S.data.last && S.data.last.errors) || []);
   if (errs.length) h += '<div class="warn">' + esc(errs.join(' · ').slice(0, 240)) + '</div>';
   if (S.loading) return h + '<div class="rows">' + '<div class="skel"></div>'.repeat(8) + '</div></section>';
@@ -3285,20 +3291,59 @@ function list() {
   if (!l.length && gsQ().length < 2) return h + '<div class="rows"><div class="empty"><b>All clear</b>' + (uRead() ? 'No unread here. Tap All to see read ones.' : 'Nothing here.') + '</div></div></section>';
   h += '<div class="rows">';
   if (!l.length) h += '<div class="empty" style="padding:14px 16px"><b>Nothing open here for that</b>Everything Gmail has is below.</div>';
-  l.forEach(function (g) {
+  if (all && EM.by !== 'new') return h + emSecs(l).map(emSec).join('') + gsRows() + '</div></section>';
+  return h + l.map(mailRow).join('') + gsRows() + '</div></section>';
+}
+function mailRow(g) {
     var e = g.items[0], chase = e.kind === 'chase' || e.kind === 'owed', prom = e.kind === 'promise', read = !g.unread.length;
     var who = g.isChat && S.view !== 'all' ? chatShort(g.chat) + ' chat' : chase || prom ? 'To ' + (e.from_name || e.to_email) : (e.from_name || e.from_email);
     var l2 = prom ? e.why : g.isChat && S.view !== 'all' ? issues({ items:S.f.unread && g.unread.length ? g.unread : g.items }).map(function (x) { return x.title; }).slice(0, 3).join(' · ') : e.subject;
     var when = chase ? '<span class="wait">' + Math.floor((Date.now() - Date.parse(e.received_at)) / 86400000) + 'd waiting</span>' : prom ? (promDue(e) ? '<span style="color:' + (promDue(e).d <= 0 ? 'var(--fix)' : 'var(--promise)') + '">' + promDue(e).label + '</span>' : '<span style="color:var(--promise)">said ' + ago(e.received_at) + ' ago</span>') : chasedTwice(e) ? '<span style="color:var(--fix)">Chased twice</span>' : ago(e.received_at);
     var n = uRead() ? g.unread.length : g.items.length;
-    h += '<div class="row' + (S.open === g.id ? ' on' : '') + (read ? ' read' : '') + '"' + (g.isChat || /^(slack|whatsapp)$/.test(e.account || '') ? '' : ' draggable="true" ondragstart="event.dataTransfer.setData(\'text/inbox-group\',\'' + g.id + '\');event.dataTransfer.effectAllowed=\'copy\';document.body.classList.add(\'dragging\')" ondragend="document.body.classList.remove(\'dragging\')"') + ' onclick="if(event.shiftKey||event.metaKey){event.preventDefault();pick(\'' + g.id + '\',event)}else openG(\'' + g.id + '\')">'
+    return '<div class="row' + (S.open === g.id ? ' on' : '') + (read ? ' read' : '') + '"' + (g.isChat || /^(slack|whatsapp)$/.test(e.account || '') ? '' : ' draggable="true" ondragstart="event.dataTransfer.setData(\'text/inbox-group\',\'' + g.id + '\');event.dataTransfer.effectAllowed=\'copy\';document.body.classList.add(\'dragging\')" ondragend="document.body.classList.remove(\'dragging\')"') + ' onclick="if(event.shiftKey||event.metaKey){event.preventDefault();pick(\'' + g.id + '\',event)}else openG(\'' + g.id + '\')">'
       + '<div class="ck' + (S.sel[g.id] ? ' show' : '') + '" onclick="event.stopPropagation();pick(\'' + g.id + '\',event)"></div>'
       + '<div class="rowav" style="background:' + (g.isChat ? (CHAT_COLOURS[g.chat] || '#6c6d79') : hue(e.from_email)) + '">' + esc(initials(g.isChat ? chatShort(g.chat) : (e.from_name || e.from_email))) + '</div>'
       + '<div style="min-width:0"><div class="who">' + (read ? '' : '<span class="unreaddot"></span>') + esc(who) + (n > 1 ? '<span class="badge">' + n + '</span>' : '') + '</div>'
       + '<div class="l2">' + esc(emo(l2)) + '</div><div class="l3">' + (g.isChat ? '' : acctTag(e.account)) + esc(emo(prom ? '"' + e.snippet + '"' : (e.why || e.snippet))) + '</div></div>'
-      + '<div class="when">' + when + (S.view === 'all' ? '<span class="pd"><span class="dot" style="background:' + pileOf(g.pile).color + '"></span></span>' : '') + '</div></div>';
+      + '<div class="when">' + when + (S.view === 'all' && EM.by === 'new' ? '<span class="pd"><span class="dot" style="background:' + pileOf(g.pile).color + '"></span></span>' : '') + '</div></div>';
+}
+// ---- Email (27 Dec 2026, Owen: "I want this to be able to work like email", and "it groups stuff (to send to songdrafts,
+// Claude, or something)"). One page: his unread mail in groups, each with Copy, Done and Bin for the whole group; By project
+// makes one group per Claude chat; Newest is a plain mailbox. Opening one shows it beside the list with the reply box.
+var EM = { by:(function () { try { return localStorage.getItem('inbox-email') || 'sort'; } catch (e) { return 'sort'; } })(), shut:{ noise:1, wait:1, wip:1, read:1 }, more:{} };
+var EM_SECS = [['reply', 'Reply', 'var(--reply)'], ['todo', 'Jobs', '#ff9f43'], ['fix', 'Fix', 'var(--fix)'], ['finished', 'Finished for you', 'var(--reply)'], ['learn', 'To read', 'var(--learn)'], ['noise', 'Noise', 'var(--noise)'], ['wait', 'Waiting on them', 'var(--chase)'], ['wip', 'Being worked on', 'var(--promise)'], ['read', 'Already read', 'var(--faint)']];
+function emBy(v) { EM.by = v; try { localStorage.setItem('inbox-email', v); } catch (e) {} S.sel = {}; S.open = null; S.phoneOpen = false; render(); }
+function emSeg() { return '<div class="seg">' + [['sort', 'Sorted'], ['proj', 'By project'], ['new', 'Newest']].map(function (x) { return '<button class="' + (EM.by === x[0] ? 'on' : '') + '" onclick="emBy(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>'; }
+function emFolders() { return '<div class="emf">' + ['sent', 'drafts', 'trash'].map(function (b) { return '<button class="btn sm ghost" onclick="FD.open=null;go(\'box:' + b + '\')">' + BOXES[b] + '</button>'; }).join('') + '</div>'; }
+function emUnread() { return ((S.data && S.data.emails) || []).filter(function (e) { return inMail(e) && !isRead(e); }).length; }
+function emProj(g) { var e = g.items[0]; return e.project || (e.account === 'tez' ? 'TEZ' : e.account === 'songdrafts' ? 'songdrafts' : 'General TO DOs'); }
+function emSecs(l) {
+  var by = {}, out = [], put = function (k, title, color, g) { if (!by[k]) { by[k] = { key:k, title:title, color:color, l:[] }; out.push(by[k]); } by[k].l.push(g); };
+  l.forEach(function (g) {
+    // The one that is open stays where it was, even once it counts as read.
+    var ws = wipState(g.items[0]), k = ws || (!g.unread.length && g.id !== S.open && g.pile !== 'todo' ? 'read' : g.pile === 'chase' || g.pile === 'promise' ? 'wait' : g.pile === 'new' ? 'reply' : g.pile);
+    if (ws === 'finished' && !g.unread.length) k = 'read';
+    if (EM.by === 'proj' && !/^(read|wip|finished)$/.test(k)) { var p = emProj(g); return put('p:' + p, p === 'General TO DOs' ? 'Everything else' : chatShort(p), CHAT_COLOURS[p] || 'var(--faint)', g); }
+    var x = EM_SECS.filter(function (z) { return z[0] === k; })[0]; put(k, x[1], x[2], g);
   });
-  return h + gsRows() + '</div></section>';
+  var ord = EM_SECS.map(function (z) { return z[0]; });
+  return out.sort(function (a, b) { var i = ord.indexOf(a.key), j = ord.indexOf(b.key); return i < 0 && j < 0 ? (a.title === 'Everything else') - (b.title === 'Everything else') || b.l.length - a.l.length : i - j; });
+}
+function emSec(x) {
+  var shut = EM.shut[x.key], k = esc(x.key), q = '\'' + k.replace(/'/g, '') + '\'', cap = EM.more[x.key] ? 9999 : 40, all = x.l.every(function (g) { return S.sel[g.id]; });
+  var act = function (kind, icon, label) { return '<button class="btn sm ghost" onclick="emDo(\'' + kind + '\',' + q + ')">' + icon + '<span>' + label + '</span></button>'; };
+  return '<section class="ems"><div class="emh"><span class="ck' + (all ? ' show' : '') + '" role="checkbox" aria-checked="' + all + '" aria-label="Tick all in ' + esc(x.title) + '" onclick="emTick(' + q + ')"></span><button class="emt" aria-expanded="' + !shut + '" onclick="EM.shut[' + q + ']=' + (shut ? 0 : 1) + ';render()"><span class="dot" style="background:' + x.color + '"></span><b>' + esc(x.title) + '</b><span class="cln">' + x.l.length + '</span><i>' + (shut ? 'Show' : 'Hide') + '</i></button><span style="flex:1"></span>'
+    + (x.key === 'read' ? '' : act('copy', I.copy, S.copyBusy === 'many' ? 'Getting them' : /^p:/.test(x.key) && x.title !== 'Everything else' ? 'Copy for ' + esc(x.title) : 'Copy for Claude') + act('done', I.check, 'Done') + (x.key === 'noise' ? act('bin', I.bin, 'Bin') : '')) + '</div>'
+    + (shut ? '' : x.l.slice(0, cap).map(mailRow).join('') + (x.l.length > cap ? '<button class="btn sm ghost" onclick="EM.more[' + q + ']=1;render()">Show all ' + x.l.length + '</button>' : '')) + '</section>';
+}
+function emGet(key) { return emSecs(pileList('all')).filter(function (x) { return x.key === key; })[0]; }
+function emRows(key) { var x = emGet(key); return x ? clRows([].concat.apply([], x.l.map(function (g) { return g.unread.length ? g.unread : g.items; }))) : []; }
+function emTick(key) { var x = emGet(key); if (!x) return; var all = x.l.every(function (g) { return S.sel[g.id]; }); x.l.forEach(function (g) { if (all) delete S.sel[g.id]; else S.sel[g.id] = true; }); render(); }
+// Copy a group, then offer to clear exactly those: hand them over once and they are gone from here.
+function emDo(kind, key) {
+  var rows = emRows(key); if (!rows.length) return;
+  if (kind !== 'copy') { S.open = null; S.phoneOpen = false; return clDo(kind, rows); }
+  copyThings(rows.map(function (r) { return { rows:clBodies(r) }; }), rows);
 }
 
 // A chat group's distinct problems: same subject (numbers and ids taken out) is one problem.
@@ -3460,7 +3505,7 @@ function bulkBar() {
     + '<select class="sel" onchange="bulkPile(this.value)"><option value="">Move to…</option>' + PILES.filter(function (x) { return x.key !== 'new'; }).map(function (x) { return '<option value="' + x.key + '">' + x.title + '</option>'; }).join('') + '</select>'
     + '<button class="btn danger" onclick="bulkBin()">' + I.bin + 'Bin</button><button class="btn ghost" onclick="S.sel={};render()">Cancel</button>';
 }
-function copyPicked() { var ids = selIds(); copyThings(clRows(S.data.emails.filter(function (e) { return ids.indexOf(e.id) >= 0; })).map(function (r) { return { rows:clBodies(r) }; })); }
+function copyPicked() { var ids = selIds(), rows = clRows(S.data.emails.filter(function (e) { return ids.indexOf(e.id) >= 0; })); copyThings(rows.map(function (r) { return { rows:clBodies(r) }; }), rows); }
 function selIds() { var out = []; groups().forEach(function (g) { if (S.sel[g.id]) out = out.concat((S.f.unread && g.unread.length ? g.unread : g.items).map(function (e) { return e.id; })); }); return out; }
 
 function go(v) { noteFlush(); TK.edit = null; BD.task = null; BD.chain = null; S.menu = false; GS.open = null; GS.thread = null; if (S.view !== 'person') S.prevView = S.view; S.view = v; S.open = null; S.phoneOpen = false; S.sel = {}; render(); }
@@ -3938,9 +3983,9 @@ function bdCard(c, sec) {
   var one = c.rows.length === 1, open = c.rows.length > 4 && !BD.more[id], act = function (k, icon, l) { return '<button title="' + l + '" aria-label="' + l + '" onclick="event.stopPropagation();bdDo(\'' + k + '\',\'' + id + '\',\'' + sec + '\')">' + icon + '</button>'; };
   return '<article class="bc' + (sel ? ' sel' : '') + (ks.indexOf(CL.open) >= 0 && S.open ? ' cur' : '') + '" draggable="true" ondragstart="bdDrag(event,\'' + id + '\',\'' + sec + '\')" ondragend="document.body.classList.remove(\'dragging\')">'
     + '<div class="bch"><span class="ck' + (sel ? ' show' : '') + '" role="checkbox" aria-checked="' + sel + '" aria-label="Tick" onclick="event.stopPropagation();bdTick(\'' + id + '\',\'' + sec + '\',event)"></span><b>' + esc(c.who) + '</b>' + (one ? '' : '<span class="badge">' + c.rows.length + '</span>') + '<span class="clago">' + ago(e.received_at) + '</span></div>'
-    + c.rows.slice(0, open ? 3 : 99).map(function (r) { return '<button class="bcl" id="cl-' + esc(r.k) + '" onclick="clOpen(\'' + esc(r.k) + '\',event)">' + esc(bareSubject(r.e.subject) || '(no subject)') + (r.items.length > 1 ? ' <i>×' + r.items.length + '</i>' : '') + '</button>'; }).join('')
+    + c.rows.slice(0, open ? 3 : 99).map(function (r) { var gs = guessOf(r.ids.map(function (i) { return 'mail:' + i; })); return '<div class="bcln"><button class="bcl" id="cl-' + esc(r.k) + '" onclick="clOpen(\'' + esc(r.k) + '\',event)">' + esc(bareSubject(r.e.subject) || '(no subject)') + (r.items.length > 1 ? ' <i>×' + r.items.length + '</i>' : '') + '</button><button class="tkdone" title="Done with this one" aria-label="Done with this one" onclick="event.stopPropagation();clOne(\'done\',\'' + esc(r.k) + '\')">' + I.check + '</button></div>' + (gs ? '<div class="bcw gs">' + (gs.sure === 'know' ? 'Done: ' : 'Looks done: ') + esc(gs.why) + '</div>' : ''); }).join('')
     + (open ? '<button class="bcm" onclick="BD.more[\'' + id + '\']=true;render()">' + (c.rows.length - 3) + ' more</button>' : '')
-    + '<div class="bcf">' + acctTag(e.account) + (ready ? '<span class="bcr">Reply written</span>' : '') + '<span style="flex:1"></span><span class="bca">' + act('copy', I.copy, 'Copy for Claude') + act('task', PILE_ICON.todo, 'Make it a task') + act('bin', I.bin, 'Bin') + act('done', I.check, 'Done') + '</span></div></article>';
+    + '<div class="bcf">' + acctTag(e.account) + (ready ? '<span class="bcr">Reply written</span>' : '') + '<span style="flex:1"></span><span class="bca">' + act('copy', I.copy, 'Copy for Claude') + act('task', PILE_ICON.todo, 'Make it a task') + act('bin', I.bin, 'Bin') + (one ? '' : act('done', I.check, 'Done with all')) + '</span></div></article>';
 }
 function bdFind(id, sec) { var s = clSections().filter(function (x) { return x.key === sec; })[0]; return s && bdCards(s).filter(function (c) { return c.rows.some(function (r) { return r.k === id; }); })[0]; }
 function bdDo(kind, id, sec) { var c = bdFind(id, sec); if (c) clDo(kind, c.rows); }
@@ -3951,7 +3996,7 @@ function bdTick(id, sec, ev) {
 // Tasks: the same column holds his reminders, email jobs, notes and WhatsApp promises, split by when.
 function bdTaskCol(s) {
   var l = taskList();
-  return '<section class="bdcol bdt">' + bdHead(s, l.length) + '<div class="bdlist" data-keep="tasks">' + TK_LEVELS.map(function (g) {
+  return '<section class="bdcol bdt">' + bdHead(s, l.length) + '<div class="bdlist" data-keep="tasks">' + guessBox(l) + TK_LEVELS.map(function (g) {
     var x = l.filter(function (t) { return t.level === g[0]; }), cap = BD.more['t' + g[0]] ? 9999 : g[0] === 'later' ? 5 : 12;
     return '<div class="bdlv"' + bdDropAttr('lv:' + g[0]) + '><div class="bdlh">' + g[1] + '<span>' + x.length + '</span></div>' + x.slice(0, cap).map(bdTask).join('') + (x.length > cap ? '<button class="btn sm ghost" onclick="BD.more.t' + g[0] + '=true;render()">Show all ' + x.length + '</button>' : '') + '</div>';
   }).join('') + '</div></section>';
@@ -3959,7 +4004,7 @@ function bdTaskCol(s) {
 function bdTask(t) {
   var q = tkQ(t.key), on = TK.sel[t.key], late = t.due && ymd(new Date(t.due)) < ymd(dayAdd(0));
   return '<article class="bc' + (on ? ' sel' : '') + (BD.task === t.key || (t.r && S.open && CL.open === t.id) ? ' cur' : '') + '" draggable="true" ondragstart="bdDrag(event,null,' + q + ')" ondragend="document.body.classList.remove(\'dragging\')"><div class="bch"><span class="ck' + (on ? ' show' : '') + '" role="checkbox" aria-checked="' + !!on + '" aria-label="Tick" onclick="tkTick(' + q + ')"></span><button class="bcl" onclick="tkOpen(' + q + ')">' + esc(t.title) + '</button><button class="tkdone" title="Done" aria-label="Done" onclick="tkDone(' + q + ')">' + I.check + '</button></div>'
-    + '<div class="bcf"><b class="src s-' + ({ mail:'email', prom:'email', own:'rem', chain:'chain' }[t.kind] || t.kind) + '">' + t.src + '</b>' + (t.due ? '<span class="due' + (late ? ' late' : '') + '">' + dayLabel(t.due) + '</span>' : '') + '</div>' + (t.why && t.level !== 'later' ? '<div class="bcw">' + esc(t.why) + '</div>' : '') + '</article>';
+    + '<div class="bcf"><b class="src s-' + ({ mail:'email', prom:'email', own:'rem', chain:'chain' }[t.kind] || t.kind) + '">' + t.src + '</b>' + (t.kind === 'wa' && t.meta ? '<span class="l3">' + esc(t.meta) + '</span>' : '') + (t.due ? '<span class="due' + (late ? ' late' : '') + '">' + dayLabel(t.due) + '</span>' : '') + '</div>' + (t.why && t.level !== 'later' ? '<div class="bcw">' + esc(t.why) + '</div>' : '') + '</article>';
 }
 function bdCopy() { copyThings(clTicked().map(function (r) { return { rows:clBodies(r) }; }).concat(taskList().filter(function (t) { return TK.sel[t.key]; }).map(tkThing))); }
 function bdDone() { var t = Object.keys(TK.sel), m = clTicked(); if (t.length > 10 && !confirm('Tick off ' + t.length + ' tasks?')) return; TK.sel = {}; t.forEach(tkDone); if (m.length) clDo('done', m); }
@@ -4084,7 +4129,8 @@ function clDo(kind, rows) {
   CL.sel = {}; CL.cur = next ? next.k : null; CL.open = null; if (wasOpen) { S.open = null; S.phoneOpen = false; } render();
   undoToast({ task:n + (n === 1 ? ' task added' : ' tasks added'), later:'In To read', reply:'In Reply', noise:'In Noise', fix:'In Fix', done:n + ' done', bin:n + ' binned' }[kind]);
 }
-function undoToast(msg) { toast(msg); var t = document.getElementById('toast'), b = document.createElement('button'); b.className = 'btn sm'; b.textContent = 'Undo'; b.style.marginLeft = '10px'; b.onclick = function () { t.className = 'toast'; undoLast(); }; t.appendChild(b); clearTimeout(toast.t); toast.t = setTimeout(function () { t.className = 'toast'; }, 7000); }
+function undoToast(msg) { toast(msg); toastBtn('Undo', undoLast, 7000); }
+function toastBtn(label, fn, ms) { var t = document.getElementById('toast'), b = document.createElement('button'); b.className = 'btn sm'; b.textContent = label; b.style.marginLeft = '10px'; b.onclick = function () { t.className = 'toast'; fn(); }; t.appendChild(b); clearTimeout(toast.t); toast.t = setTimeout(function () { t.className = 'toast'; }, ms); }
 function barBtn(kind, icon, label, pri) { return '<button class="btn' + (pri ? ' pri' : '') + '" onclick="' + kind + '">' + icon + label + '</button>'; }
 function clBulk(b) {
   var m = clTicked(), t = taskList().filter(function (x) { return TK.sel[x.key]; }), n = m.length + t.length; b.className = 'bulk' + (n ? ' show' : ''); if (!n) { b.innerHTML = ''; return; }
@@ -4094,7 +4140,7 @@ function clBulk(b) {
 
 // ---- Copy several things at once, in full, as one block to paste into Claude ----
 // things: { rows:[emails] } or { title, src, body }.
-function copyThings(things) {
+function copyThings(things, clear) {
   if (!things.length || S.copyBusy) return;
   var mails = []; things.forEach(function (t) { (t.rows || []).forEach(function (e) { if (!/^(promise|chase|owed):/.test(e.id)) mails.push(e); }); });
   CT.text = CT.text || {}; var need = mails.filter(function (e) { return CT.text[e.id] == null; }).map(function (e) { return e.id; }), chunks = [];
@@ -4111,8 +4157,9 @@ function copyThings(things) {
         return '===== ' + (i + 1) + '. ' + e.subject + ' =====\nFrom: ' + (e.from_name || '') + ' <' + (e.from_email || '') + '>, ' + new Date(e.received_at).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' }) + '\n\n' + t.rows.map(part).join('\n\n-----\n\n');
       }).join('\n\n');
   });
-  var done = function () { S.copyBusy = ''; render(); toast(things.length + ' copied. Paste into Claude.' + (CT.short ? ' ' + CT.short + ' came through shortened.' : ''), !!CT.short); };
-  var plainWay = function () { job.then(function (t) { S.copyBusy = ''; render(); copyText(t, things.length + ' copied. Paste into Claude.'); }); };
+  var done = function () { S.copyBusy = ''; render(); toast(things.length + ' copied. Paste into Claude.' + (CT.short ? ' ' + CT.short + ' came through shortened.' : ''), !!CT.short); offer(); };
+  var offer = function () { if (clear) toastBtn('Clear ' + (clear.length === 1 ? 'it' : 'these ' + clear.length), function () { clDo('done', clear); }, 20000); };
+  var plainWay = function () { job.then(function (t) { S.copyBusy = ''; render(); copyText(t, things.length + ' copied. Paste into Claude.'); offer(); }); };
   try {
     if (!window.ClipboardItem || !navigator.clipboard || !navigator.clipboard.write) throw 0;
     navigator.clipboard.write([new ClipboardItem({ 'text/plain': job.then(function (t) { return new Blob([t], { type:'text/plain' }); }) })]).then(done, plainWay);
@@ -4133,7 +4180,7 @@ function taskList() {
     out.push({ key:'mail:' + e.id, keys:r.ids.map(function (i) { return 'mail:' + i; }), kind:p ? 'prom' : 'mail', id:e.id, r:r, title:p ? String(e.why || e.subject).replace(/^You said you'd /, '') : tkClean(e.subject), src:p ? 'Promised' : 'Email', meta:String(e.from_name || e.from_email || e.to_email || '').split(' <')[0], body:e.snippet || '', t:e.received_at || '', due:d ? d[1] : null });
   });
   (TV.notes || []).forEach(function (n) { if (n.list !== 'Recently Deleted') out.push({ key:'note:' + n.id, kind:'note', id:n.id, x:n, title:n.title || '(no title)', src:'Note', meta:'', body:noteLines(n).join('\n'), t:n.modified_at || '' }); });
-  waTasks().forEach(function (w) { out.push({ key:'wa:' + w.id, kind:'wa', id:w.id, x:w, title:w.task, src:'WhatsApp', meta:w.kind === 'self' ? 'to yourself' : w.chat || '', body:w.text || '', t:w.ts || '' }); });
+  waTasks().forEach(function (w) { out.push({ key:'wa:' + w.id, kind:'wa', id:w.id, x:w, title:w.task, src:'WhatsApp', meta:w.kind === 'self' ? 'to yourself' : w.kind === 'ask' ? (w.by || w.chat) + ' asked' : w.chat || '', body:w.text || '', t:w.ts || '' }); });
   (S.data.tasks || []).forEach(function (x) { if (!x.done) out.push({ key:'own:' + x.id, kind:'own', id:x.id, x:x, title:x.text, src:'Task', meta:'', body:'', t:x.created_at || '', due:x.due }); });
   bdData().chains.forEach(function (c) {
     var left = c.steps.filter(function (x) { return !x.d; }); if (!left.length) return;
@@ -4161,9 +4208,29 @@ function tkRank(l) {
     var pl = (t.keys || [t.key]).map(bdPlace).filter(function (x) { return x.l; })[0]; if (pl) { t.level = pl.l; t.set = 1; t.rank = pl.at / -1e13; }
     t.mins = ((t.keys || [t.key]).map(bdPlace).filter(function (x) { return x.m; })[0] || {}).m || 30;
   });
+  l.forEach(function (t) { t.guess = guessOf(t.keys || [t.key]); if (t.guess) t.level = 'done'; });
   l.sort(function (a, b) { return a.rank - b.rank; });
   l.forEach(function (t) { if (t.level === 'now' && ++now > 7 && !t.set) t.level = 'week'; });
   return l;
+}
+// ---- "Already done?" (27 Dec, Owen: "suggest crossing things out for me if you think I've actually already done them"). Worked out
+// on the server from his Claude chats, sent email and WhatsApp, always with the proof. Nothing is crossed off without his tap. ----
+var GN = {};
+function guessOf(keys) {
+  var no = (S.data && S.data.guessNo) || {};
+  return (((S.data && S.data.guess) || {}).items || []).filter(function (g) { return keys.indexOf(g.key) >= 0 && !GN[g.key] && !(Date.parse(no[g.key]) >= Date.parse(g.at)); })[0] || null;
+}
+function guessNo(key) {
+  var t = tkFind(key); if (!t || !t.guess) return; var k = t.guess.key; GN[k] = 1; render(); api('doneNo', { key:k }).catch(fail);
+  pushUndo('Not done', function () { delete GN[k]; if (S.data.guessNo) delete S.data.guessNo[k]; render(); api('doneNo', { key:k, undo:true }).catch(fail); }); undoToast('Kept on your list');
+}
+function guessAll() { var l = taskList().filter(function (t) { return t.guess && t.guess.sure === 'know'; }); if (!l.length || !confirm('Cross off these ' + l.length + '?\n\n' + l.map(function (t) { return t.title; }).join('\n'))) return; l.forEach(function (t) { tkDone(t.key); }); }
+function guessBox(l) {
+  var g = l.filter(function (t) { return t.guess; }).sort(function (a, b) { return (b.guess.sure === 'know') - (a.guess.sure === 'know'); }), sure = g.filter(function (t) { return t.guess.sure === 'know'; }).length; if (!g.length) return '';
+  return '<div class="bdlv gbox"><div class="bdlh">Already done?<span>' + g.length + '</span></div>' + g.slice(0, BD.more.guess ? 99 : 5).map(function (t) {
+    var q = tkQ(t.key), x = t.guess, who = x.src === 'Claude chat' ? 'Your Claude chat' : x.src;
+    return '<article class="bc gc"><button class="bcl" onclick="tkOpen(' + q + ')">' + esc(t.title) + '</button><div class="bcw"><b class="' + (x.sure === 'know' ? 'gk' : '') + '">' + (x.sure === 'know' ? 'Done' : 'Looks done') + '</b> ' + esc(x.why) + '</div><details><summary>Proof</summary>' + esc(who) + ', ' + new Date(x.at).toLocaleDateString('en-GB', { day:'numeric', month:'short' }) + ': ' + esc(x.proof) + '</details><div class="gb"><button class="btn sm pri" onclick="tkDone(' + q + ')">Cross it off</button><button class="btn sm ghost" onclick="guessNo(' + q + ')">Not done</button></div></article>';
+  }).join('') + (g.length > 5 && !BD.more.guess ? '<button class="btn sm ghost" onclick="BD.more.guess=true;render()">Show all ' + g.length + '</button>' : '') + (sure > 1 ? '<button class="btn sm" onclick="guessAll()">Cross off the ' + sure + ' marked Done</button>' : '') + '</div>';
 }
 function tkFind(key) { return taskList().filter(function (t) { return t.key === key; })[0]; }
 function tkQ(key) { return esc(JSON.stringify(key)); }
@@ -4225,7 +4292,7 @@ function tasksView() {
   tvLoad(); setTimeout(qaPreview, 0); var l = taskList();
   return '<main class="home tasksv"><div class="clhead"><div><h1>Tasks</h1><div class="sub">' + l.length + ' in all. ' + macStatus() + '</div></div><span style="flex:1"></span>' + (TV.pend ? '<button class="btn sm" onclick="tvUndo()">Undo</button>' : S.undo.length ? '<button class="btn sm" onclick="undoLast()">Undo</button>' : '') + '<button class="btn sm pri" onclick="fxStart()">Focus</button></div>'
     + qaForm() + '<div class="tktools">' + sortSeg() + (TV.sort === 'priority' ? '<button class="btn sm ghost" onclick="tpLoad(true)">' + (TP.busy ? 'Ranking…' : 'Rank again') + '</button>' : '') + '<span style="flex:1"></span><button class="btn sm" onclick="tkPick(' + !TK.pick + ')">' + I.copy + (TK.pick ? 'Finish' : 'Copy several') + '</button></div>'
-    + (l.length ? tkGroups(l) : '<div class="empty">' + (TV.notes ? 'Nothing to do.' : 'Getting your tasks…') + '</div>') + '</main>';
+    + (l.length ? guessBox(l) + tkGroups(l.filter(function (t) { return !t.guess; })) : '<div class="empty">' + (TV.notes ? 'Nothing to do.' : 'Getting your tasks…') + '</div>') + '</main>';
 }
 function tasksBox() {
   tvLoad(); setTimeout(qaPreview, 0); var l = taskList(), first = l.filter(function (t) { return t.level === 'now'; });
@@ -4237,7 +4304,7 @@ function tasksBox() {
 // ---- Focus: one task, nothing else on screen, no new mail ----
 var FX = { key:null, skip:{}, end:0, mins:25 };
 function fxStart(key) { TK.pick = false; FX.skip = {}; FX.key = key || null; FX.end = 0; go('focus'); }
-function fxCur() { var l = taskList(), t = l.filter(function (x) { return x.key === FX.key; })[0]; if (!t) { t = l.filter(function (x) { return !FX.skip[x.key]; })[0]; FX.key = t ? t.key : null; } return t; }
+function fxCur() { var l = taskList().filter(function (t) { return !t.guess || t.key === FX.key; }), t = l.filter(function (x) { return x.key === FX.key; })[0]; if (!t) { t = l.filter(function (x) { return !FX.skip[x.key]; })[0]; FX.key = t ? t.key : null; } return t; }
 function fxLeft() { var s = Math.max(0, Math.round((FX.end - Date.now()) / 1000)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
 function fxTimer(m) { FX.end = m ? Date.now() + m * 60000 : 0; render(); }
 function fxNext(done) { var k = FX.key; FX.skip[k] = 1; FX.key = null; if (done) tkDone(k); render(); }
