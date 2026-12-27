@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="1798415000">
+<html lang="en" data-build="1798416000">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1336,7 +1336,7 @@ function side() {
   var h = '<aside class="side"><div class="brand"><div class="logo">' + I.inbox + '</div><em class="lbl">Inbox</em></div><div class="sidescroll">'
     + '<button class="newmail" title="New email" onclick="newMail()">' + I.pen + '<em class="lbl">New email</em></button>'
     + nv('board', I.board, 'Board', clCount()) + nv('notes', I.note, 'Notes') + nv('whatsapp', I.wa, 'WhatsApp', waWaiting()) + nv('review', I.check, 'Review', reviewNeeds().length) + nv('all', I.gmail, 'All mail', '', 'S.f.acct=\'\';')
-    + '<button class="navmore" onclick="S.sideMore=!S.sideMore;try{localStorage.setItem(\'inbox-sidemore\',S.sideMore?1:0)}catch(e){};render()">' + (S.sideMore ? '▾ Hide' : '▸ More') + '</button>';
+    + '<button class="navmore" onclick="S.sideMore=!S.sideMore;try{localStorage.setItem(\'inbox-more2\',S.sideMore?1:0)}catch(e){};render()">' + (S.sideMore ? '▾ Hide' : '▸ More') + '</button>';
   if (S.sideMore) {
     h += nv('home', I.home, 'Overview') + nv('tasks', PILE_ICON.todo, 'Task list') + nv('reading', I.book, 'Reading list') + pile('promise') + pile('chase') + nv('sticky', I.sticky, 'Sticky notes', stickyTotal())
       + '<div class="navlabel">Inboxes</div>' + inboxNav()
@@ -1384,7 +1384,7 @@ function labelSelect(g) {
   if (!l || !l.map || !l.length) return '';
   return '<select class="sel" title="Add a Gmail label (it stays in the inbox)" onchange="var v=this.value;this.value=\'\';if(v)labelAdd(\'' + a + '\',v,' + JSON.stringify(g.items.map(function (x) { return x.id; })).replace(/"/g, '&quot;') + ')"><option value="">🏷 Label…</option>' + l.map(function (x) { return '<option value="' + x.id + '">' + esc(x.name) + '</option>'; }).join('') + '</select>';
 }
-S.sideMore = (function () { try { return localStorage.getItem('inbox-sidemore') === '1'; } catch (e) { return false; } })();
+S.sideMore = (function () { try { return localStorage.getItem('inbox-more2') === '1'; } catch (e) { return false; } })();
 function tabs() {
   if (window.innerWidth > 900) return '';
   return '<div class="tabs">' + [['board', 'Board'], ['tasks', 'Tasks'], ['notes', 'Notes'], ['reading', 'To read']].map(function (t) { return '<div class="tab' + (S.view === t[0] ? ' on' : '') + '" onclick="go(\'' + t[0] + '\')">' + t[1] + '</div>'; }).join('') + '</div>';
