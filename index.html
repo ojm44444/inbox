@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="1798416000">
+<html lang="en" data-build="1798420000">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -896,6 +896,7 @@ a.iconbtn { display:inline-grid; place-items:center; color:inherit; }
 .notest { min-height:18px; font-size:12px; color:var(--faint); margin-bottom:6px; } .notest.bad { color:var(--fix); } .notelinks { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:10px; font-size:12.5px; }
 /* Board (27 Dec 2026) */
 .bdpage { display:flex; flex-direction:column; min-width:0; min-height:0; height:100vh; padding:14px 18px 0; overflow:hidden; }
+.bdst { display:flex; align-items:center; gap:12px; margin:0 0 10px; font-size:13px; } .bdst > b { white-space:nowrap; display:flex; align-items:center; gap:7px; } .bdstl { display:flex; gap:6px; overflow-x:auto; min-width:0; scrollbar-width:none; } .bdsc { flex:none; display:flex; align-items:center; gap:6px; max-width:300px; background:var(--raise); border-radius:8px; padding:5px 10px; } .bdsc > button:first-child { border:0; background:none; color:var(--text); font-size:13px; padding:0; cursor:pointer; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .bdsc .tkdone { flex:none; }
 .bdtop { display:flex; gap:8px; align-items:center; } .bdadd { flex:1; min-width:0; } .bdadd .qadd { margin:0; }
 .day { display:flex; align-items:stretch; gap:12px; margin:12px 0; border-radius:10px; } .dayt { align-self:center; font-size:14px; } .dayl { display:flex; gap:6px; overflow-x:auto; flex:1; scrollbar-width:none; }
 .dayb { flex:0 0 168px; background:var(--accbg); border-radius:9px; padding:7px 10px; min-width:0; } .dayb.cal { background:var(--raise); } .dayb small { display:flex; justify-content:space-between; color:var(--dim); font-size:11.5px; } .dayb small button { border:0; background:none; color:var(--dim); font-size:11.5px; padding:0; cursor:pointer; } .dayb small button:hover { color:var(--text); }
@@ -3852,12 +3853,20 @@ var CL_SECS = [
   { key:'fix', title:'Fix', color:'var(--fix)', count:1, drop:'fix', none:'Nothing broken' },
   { key:'learn', title:'To read', color:'var(--learn)', count:1, drop:'later', none:'Nothing to read' },
   { key:'rest', title:'Noise', color:'var(--noise)', count:1, drop:'noise', none:'No noise' },
-  { key:'opened', title:'Opened, never finished', color:'var(--faint)', none:'' }
+  { key:'opened', title:'Opened, never finished', color:'var(--faint)', none:'' },
+  { key:'finished', title:'Finished for you', color:'var(--reply)', none:'' },
+  { key:'wip', title:'Being worked on', color:'var(--promise)', none:'' }
 ];
+// His WIP label (27 Dec): on = a chat is working on it. Off and unread again = finished, for him to see. A new message on it opens it again.
+function wipState(e) {
+  var w = (S.data && S.data.wip) || {}; if ((w.wip || []).indexOf(e.id) >= 0) return 'wip';
+  var d = (w.done || {})[e.id]; return d && !(Date.parse(e.received_at) > Date.parse(d)) ? 'finished' : '';
+}
 function clSections() {
-  var b = { tasks:[], reply:[], fix:[], learn:[], rest:[], opened:[], wait:[] };
+  var b = { tasks:[], reply:[], fix:[], learn:[], rest:[], opened:[], wait:[], finished:[], wip:[] };
   ((S.data && S.data.emails) || []).forEach(function (e) {
     if ((e.status && e.status !== 'open') || (CL.acct && (e.account || 'personal') !== CL.acct)) return;
+    var ws = wipState(e); if (ws && e.kind !== 'chase') return void b[ws === 'finished' && e.gmail_read ? 'opened' : ws].push(e);
     if (e.category === 'todo') return void b.tasks.push(e);
     if (e.kind !== 'in' || e.account === 'whatsapp') return;
     if (e.gmail_read) return void b.opened.push(e);
@@ -3870,7 +3879,7 @@ function clSections() {
 }
 function clCount() { return clSections().reduce(function (n, s) { return n + (s.count ? s.rows.length : 0); }, 0); }
 function clAll() { var o = []; clSections().forEach(function (s) { o = o.concat(s.rows); }); return o; }
-function clVisible() { var o = []; clSections().forEach(function (s) { if (s.key !== 'tasks' && (s.key !== 'opened' || BD.opened)) bdCards(s).forEach(function (c) { o = o.concat(c.rows); }); }); return o; }
+function clVisible() { var o = []; clSections().forEach(function (s) { if (s.key !== 'tasks' && (s.drop || (s.key === 'opened' && BD.opened))) bdCards(s).forEach(function (c) { o = o.concat(c.rows); }); }); return o; }
 function clTicked() { return clAll().filter(function (r) { return CL.sel[r.k]; }); }
 /**
  * The board (27 Dec 2026, Owen: "i want this tool to be like motion and trello ... too many tabs", and "you used to have
@@ -3905,14 +3914,19 @@ function boardView() {
   if (S.loading || !S.data) return '<main class="bdpage"><div class="bd">' + '<div class="bdcol"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>'.repeat(5) + '</div></main>';
   tvLoad(); setTimeout(qaPreview, 0);
   var secs = clSections(), h = '<main class="bdpage"><div class="bdtop"><div class="bdadd">' + qaForm() + '</div><button class="btn sm" onclick="chainNew()">Steps in order</button>'
-    + (TV.pend ? '<button class="btn sm" onclick="tvUndo()">Undo</button>' : S.undo.length ? '<button class="btn sm" onclick="undoLast()">Undo</button>' : '') + '<button class="btn sm pri" onclick="fxStart()">Focus</button></div>' + dayStrip(secs) + '<div class="bd" data-keep="bd">';
-  secs.forEach(function (s) { if (s.key !== 'opened') h += s.key === 'tasks' ? bdTaskCol(s) : bdMailCol(s); });
+    + (TV.pend ? '<button class="btn sm" onclick="tvUndo()">Undo</button>' : S.undo.length ? '<button class="btn sm" onclick="undoLast()">Undo</button>' : '') + '<button class="btn sm pri" onclick="fxStart()">Focus</button></div>' + dayStrip(secs) + wipStrip(secs[6]) + wipStrip(secs[7]) + '<div class="bd" data-keep="bd">';
+  secs.forEach(function (s) { if (s.drop) h += s.key === 'tasks' ? bdTaskCol(s) : bdMailCol(s); });
   h += '</div>';
   var op = secs[5].rows.length;
   var wn = unreadCount('chase'); h += wn ? '<div class="bdfoot" style="float:right"><button class="btn sm ghost" onclick="go(\'chase\')">' + wn + ' waiting on other people</button></div>' : '';
   if (op) h += '<div class="bdfoot"><button class="btn sm ghost" onclick="BD.opened=!BD.opened;render()">' + (BD.opened ? 'Hide' : 'Show') + ' ' + op + ' you opened but never finished</button></div>' + (BD.opened ? '<div class="bdold" data-keep="old">' + bdMailCol(secs[5]) + '</div>' : '');
   return h + '</main>' + bdDrawer();
 }
+function wipStrip(s) {
+  return s.rows.length ? '<div class="bdst"><b><span class="dot" style="background:' + s.color + '"></span>' + s.title + '</b><div class="bdstl" data-keep="' + s.key + '">' + s.rows.map(function (r) {
+    return '<span class="bdsc"><button onclick="clOpen(\'' + esc(r.k) + '\',event)">' + esc(tkClean(r.e.subject) || '(no subject)') + '</button>' + (s.key === 'finished' ? '<button class="tkdone" title="Seen it" aria-label="Seen it" onclick="wipSeen(\'' + esc(r.k) + '\')">' + I.check + '</button>' : '') + '</span>'; }).join('') + '</div></div>' : '';
+}
+function wipSeen(k) { var r = clSections()[6].rows.filter(function (x) { return x.k === k; })[0]; if (r) clDo('done', [r]); }
 function bdHead(s, n, all) { return '<div class="bdh">' + (s.key === 'tasks' ? '' : '<span class="ck' + (all ? ' show' : '') + '" role="checkbox" aria-checked="' + !!all + '" aria-label="Tick all in ' + s.title + '" onclick="clTickAll(\'' + s.key + '\')"></span>') + '<span class="dot" style="background:' + s.color + '"></span><b>' + s.title + '</b><span class="cln">' + n + '</span></div>'; }
 function bdMailCol(s) {
   var cards = bdCards(s), all = s.rows.length && s.rows.every(function (r) { return CL.sel[r.k]; }), cap = BD.more[s.key] ? 9999 : 30;
@@ -4114,7 +4128,7 @@ function tkClean(s) { s = bareSubject(s).replace(/^(your task|your decision|one 
 function taskList() {
   var out = [];
   (S.data.reminders || []).forEach(function (x) { out.push({ key:'rem:' + x.id, kind:'rem', id:x.id, x:x, title:x.title, src:'Reminder', meta:x.list || '', body:x.body || '', t:x.made || '', due:x.due }); });
-  clRows((S.data.emails || []).filter(function (e) { return (!e.status || e.status === 'open') && (e.category === 'todo' || (e.category === 'promise' && !e.gmail_read)); })).forEach(function (r) {
+  clRows((S.data.emails || []).filter(function (e) { return (!e.status || e.status === 'open') && (e.category === 'todo' || (e.category === 'promise' && !e.gmail_read)) && !wipState(e); })).forEach(function (r) {
     var e = r.e, p = e.category === 'promise', d = p && String(e.why || '').match(/by (\d{4}-\d{2}-\d{2})/);
     out.push({ key:'mail:' + e.id, keys:r.ids.map(function (i) { return 'mail:' + i; }), kind:p ? 'prom' : 'mail', id:e.id, r:r, title:p ? String(e.why || e.subject).replace(/^You said you'd /, '') : tkClean(e.subject), src:p ? 'Promised' : 'Email', meta:String(e.from_name || e.from_email || e.to_email || '').split(' <')[0], body:e.snippet || '', t:e.received_at || '', due:d ? d[1] : null });
   });
