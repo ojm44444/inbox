@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="1798430000">
+<html lang="en" data-build="1798440000">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -4221,16 +4221,20 @@ function guessOf(keys) {
   return (((S.data && S.data.guess) || {}).items || []).filter(function (g) { return keys.indexOf(g.key) >= 0 && !GN[g.key] && !(Date.parse(no[g.key]) >= Date.parse(g.at)); })[0] || null;
 }
 function guessNo(key) {
-  var t = tkFind(key); if (!t || !t.guess) return; var k = t.guess.key; GN[k] = 1; render(); api('doneNo', { key:k }).catch(fail);
-  pushUndo('Not done', function () { delete GN[k]; if (S.data.guessNo) delete S.data.guessNo[k]; render(); api('doneNo', { key:k, undo:true }).catch(fail); }); undoToast('Kept on your list');
+  // The same email can sit in two of his inboxes: "Not done" covers every copy, or the other one brings it straight back.
+  var t = tkFind(key); if (!t || !t.guess) return;
+  var ks = (S.data.guess.items || []).map(function (g) { return g.key; }).filter(function (k) { return (t.keys || [t.key]).indexOf(k) >= 0; });
+  var save = function (undo) { ks.reduce(function (p, k) { return p.then(function () { return api('doneNo', { key:k, undo:undo }); }); }, Promise.resolve()).catch(fail); }; // one after the other
+  ks.forEach(function (k) { GN[k] = 1; }); render(); save(false);
+  pushUndo('Not done', function () { ks.forEach(function (k) { delete GN[k]; if (S.data.guessNo) delete S.data.guessNo[k]; }); render(); save(true); }); undoToast('Kept on your list');
 }
 function guessAll() { var l = taskList().filter(function (t) { return t.guess && t.guess.sure === 'know'; }); if (!l.length || !confirm('Cross off these ' + l.length + '?\n\n' + l.map(function (t) { return t.title; }).join('\n'))) return; l.forEach(function (t) { tkDone(t.key); }); }
 function guessBox(l) {
-  var g = l.filter(function (t) { return t.guess; }).sort(function (a, b) { return (b.guess.sure === 'know') - (a.guess.sure === 'know'); }), sure = g.filter(function (t) { return t.guess.sure === 'know'; }).length; if (!g.length) return '';
-  return '<div class="bdlv gbox"><div class="bdlh">Already done?<span>' + g.length + '</span></div>' + g.slice(0, BD.more.guess ? 99 : 5).map(function (t) {
+  var g = l.filter(function (t) { return t.guess; }).sort(function (a, b) { return (b.guess.sure === 'know') - (a.guess.sure === 'know'); }), sure = g.filter(function (t) { return t.guess.sure === 'know'; }).length; if (!g.length) return ''; var cap = S.view === 'board' ? 2 : 5;
+  return '<div class="bdlv gbox"><div class="bdlh">Already done?<span>' + g.length + '</span></div>' + g.slice(0, BD.more.guess ? 99 : cap).map(function (t) {
     var q = tkQ(t.key), x = t.guess, who = x.src === 'Claude chat' ? 'Your Claude chat' : x.src;
     return '<article class="bc gc"><button class="bcl" onclick="tkOpen(' + q + ')">' + esc(t.title) + '</button><div class="bcw"><b class="' + (x.sure === 'know' ? 'gk' : '') + '">' + (x.sure === 'know' ? 'Done' : 'Looks done') + '</b> ' + esc(x.why) + '</div><details><summary>Proof</summary>' + esc(who) + ', ' + new Date(x.at).toLocaleDateString('en-GB', { day:'numeric', month:'short' }) + ': ' + esc(x.proof) + '</details><div class="gb"><button class="btn sm pri" onclick="tkDone(' + q + ')">Cross it off</button><button class="btn sm ghost" onclick="guessNo(' + q + ')">Not done</button></div></article>';
-  }).join('') + (g.length > 5 && !BD.more.guess ? '<button class="btn sm ghost" onclick="BD.more.guess=true;render()">Show all ' + g.length + '</button>' : '') + (sure > 1 ? '<button class="btn sm" onclick="guessAll()">Cross off the ' + sure + ' marked Done</button>' : '') + '</div>';
+  }).join('') + (g.length > cap && !BD.more.guess ? '<button class="btn sm ghost" onclick="BD.more.guess=true;render()">Show all ' + g.length + '</button>' : '') + (sure > 1 ? '<button class="btn sm" onclick="guessAll()">Cross off the ' + sure + ' marked Done</button>' : '') + '</div>';
 }
 function tkFind(key) { return taskList().filter(function (t) { return t.key === key; })[0]; }
 function tkQ(key) { return esc(JSON.stringify(key)); }
