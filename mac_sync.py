@@ -173,6 +173,111 @@ try { var y = N.notes.byId(id); gone = y.container().name() === 'Recently Delete
 if (!gone) throw new Error('Apple Notes would not delete it. Try again in a moment.');
 JSON.stringify('ok');
 """
+# Saved page (28 Dec 2026): ticking one line takes only that line out of the note. The note's own HTML is kept and one
+# block is cut from it, never rebuilt from plain text. A copy is kept first; if the note does not read exactly as
+# expected afterwards, the copy goes straight back.
+READ_JS = PICK_JS + r"""
+var N = Application('Notes'); var x = pick(N, %s, %s); var att = 0; try { att = x.attachments().length; } catch (e) {}
+JSON.stringify({ id: x.id(), html: x.body(), text: x.plaintext(), att: att });
+"""
+SWAP_JS = PICK_JS + r"""
+var N = Application('Notes'); var a = %s; var x = pick(N, %s, a);
+if (x.body() !== a.before) throw new Error('That note changed just now. Nothing was touched.');
+x.body = a.html; delay(0.5);
+JSON.stringify({ id: x.id(), title: x.name(), modified: x.modificationDate().toISOString(), text: x.plaintext(), html: x.body() });
+"""
+NOTE_COPIES = os.path.expanduser('~/.moon-snippets/note-copies')
+BLOCK = re.compile(r'<(div|li|p|h1|h2|h3)\b[^>]*>((?:(?!<(?:div|li|p|h1|h2|h3|ul|ol|table)\b).)*?)</\1>\n?', re.S | re.I)
+def _flat(h):
+    import html
+    return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', '', h))).strip()
+def _norm(l): return re.sub(r'\s+', ' ', l).strip()
+def _bare(l): return re.sub(r'^\s*([-*•◦▪]|\d+[.)]|\[[ x]\])\s+', '', _norm(l))
+def _lines(t): return [_bare(l) for l in t.split('\n') if _norm(l)]
+def cut_line(h, line):
+    for m in BLOCK.finditer(h):
+        if _flat(m.group(2)) and _bare(_flat(m.group(2))) == _bare(line): return h[:m.start()] + h[m.end():]
+    raise RuntimeError('Could not find that line in the note. Nothing was touched.')
+def put_line(h, lines, prev):
+    import html
+    new = ''.join('<div>%s</div>\n' % html.escape(_norm(l)) for l in lines)
+    for m in BLOCK.finditer(h):
+        if prev and _bare(_flat(m.group(2))) == _bare(prev) and m.group(1).lower() != 'li' and not re.match(r'\s*</(?!div)', h[m.end():]):
+            return h[:m.end()] + new + h[m.end():] if not h[m.end():].lstrip().lower().startswith('</div>') else h + new
+    return h + new
+def change_lines(a):
+    e = json.loads(a['text']); w = want(a['target'], '')
+    n = osa(READ_JS % (json.dumps(a['target']), json.dumps(w)), 60)
+    if n['att']: raise RuntimeError('This note has pictures, so it was left as it is.')
+    os.makedirs(NOTE_COPIES, exist_ok=True); os.chmod(NOTE_COPIES, 0o700)
+    keep = os.path.join(NOTE_COPIES, '%s-%d.json' % (datetime.date.today().isoformat(), int(a['id'])))
+    with open(keep, 'w') as f: json.dump({'id': n['id'], 'title': w['title'], 'html': n['html']}, f)
+    os.chmod(keep, 0o600)
+    was, h = _lines(n['text']), n['html']
+    if a['action'] == 'dropline':
+        should = list(was)
+        for l in e['lines']:
+            h = cut_line(h, l); should.remove(_bare(l))
+        if not should: raise RuntimeError('That is the whole note, so it was left as it is.')
+    else:
+        h = put_line(h, e['lines'], e.get('prev', '')); should = sorted(was + [_bare(l) for l in e['lines']])
+    r = osa(SWAP_JS % (json.dumps(dict(w, before=n['html'], html=h)), json.dumps(a['target'])), 60)
+    got = _lines(r['text'])
+    if (got if a['action'] == 'dropline' else sorted(got)) != should:
+        osa(SWAP_JS % (json.dumps({'title': r['title'], 'base': '', 'before': r['html'], 'html': n['html']}), json.dumps(r['id'])), 60)
+        raise RuntimeError('Apple Notes changed more than that line, so the note was put back.')
+    x("UPDATE inbox_mac SET id = '%s', title = '%s', modified_at = '%s', body = '%s' WHERE id = '%s'"
+      % (esc(r['id']), esc(r['title']), esc(r['modified']), esc(r['text'][:8000]), esc(a['target'])))
+    if r['id'] != a['target']: x("UPDATE inbox_mac_actions SET target = '%s' WHERE target = '%s' AND action IN ('dropline', 'addline')" % (esc(r['id']), esc(a['target'])))
+    for f in glob.glob(NOTE_COPIES + '/*.json'):
+        if time.time() - os.path.getmtime(f) > 30 * 86400: os.remove(f)
+
+def _get(url):
+    import urllib.request
+    r = urllib.request.Request(url, headers={'User-Agent': 'curl/8.4.0', 'Accept-Language': 'en-GB'})
+    with urllib.request.urlopen(r, timeout=25) as z: return z.geturl(), z.read(6000000)
+def video_info(u):
+    """Caption, who made it and its picture, from the public page. No sign-in, nothing of his is sent."""
+    import html
+    if 'instagram.com' in u:
+        m = re.search(r'instagram\.com/(?:[\w.]+/)?(p|reel|reels|tv)/([\w-]+)', u)
+        if not m: return '', '', ''
+        h = _get('https://www.instagram.com/p/%s/embed/captioned/' % m.group(2))[1].decode('utf-8', 'replace')
+        i = re.search(r'class="EmbeddedMediaImage"[^>]*?src="([^"]+)"', h); b = re.search(r'class="CaptionUsername"[^>]*>([^<]+)<', h)
+        c = re.search(r'class="Caption">(.*?)<div class="CaptionComments"', h, re.S) or re.search(r'class="Caption">(.*?)</div>', h, re.S)
+        cap = _flat(re.sub(r'<br\s*/?>', ' ', re.sub(r'<a class="CaptionUsername".*?</a>', '', c.group(1), flags=re.S))) if c else ''
+        return cap, b.group(1) if b else '', html.unescape(i.group(1)) if i else ''
+    if re.search(r'//v[mt]\.|tiktok\.com/t/', u): u = _get(u)[0].split('?')[0]
+    m = re.search(r'/(video|photo)/(\d+)', u)
+    if not m: return '', '', ''
+    if m.group(1) == 'video':
+        j = re.search(r'<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>(.*?)</script>', _get(u)[1].decode('utf-8', 'replace'), re.S)
+        i = ((json.loads(j.group(1)).get('__DEFAULT_SCOPE__', {}).get('webapp.video-detail') or {}).get('itemInfo') or {}).get('itemStruct') or {} if j else {}
+        return i.get('desc') or '', (i.get('author') or {}).get('uniqueId') or '', (i.get('video') or {}).get('cover') or ''
+    # Slideshows: TikTok gives nothing without a sign-in, so say whose it is.
+    who = re.search(r'tiktok\.com/@([\w.]+)/', u)
+    return 'TikTok slideshow', who.group(1) if who else '', ''
+def saved_media():
+    """Up to 6 saved reels and TikToks a minute get their picture (small, 160px) and caption. Three goes each, then left."""
+    import base64, tempfile
+    n = 0
+    for r in q("SELECT url, tries FROM inbox_saved_media WHERE at IS NULL ORDER BY tries, added DESC LIMIT 6") or []:
+        cap = by = img = ''; ok = False
+        try:
+            if not re.match(r'https?://([a-z]+\.)?(instagram|tiktok)\.com/', r['url']): raise RuntimeError('not a video link')
+            cap, by, pic = video_info(r['url'])
+            if pic and re.match(r'https://[\w.-]+\.(cdninstagram|fbcdn|tiktokcdn|tiktokcdn-us|tiktokcdn-eu|ibyteimg|muscdn)\.(com|net)/', pic):
+                with tempfile.TemporaryDirectory() as d:
+                    a, b = d + '/a', d + '/b.jpg'; open(a, 'wb').write(_get(pic)[1])
+                    subprocess.run(['sips', '-s', 'format', 'jpeg', '-s', 'formatOptions', '55', '--resampleWidth', '160', a, '--out', b], capture_output=True, timeout=30, check=True)
+                    img = base64.b64encode(open(b, 'rb').read()).decode()
+            ok = bool(cap or img)
+        except Exception as e: print('video', r['url'][:80], str(e)[:120], file=sys.stderr)
+        done = ok or int(r['tries'] or 0) >= 2
+        x("UPDATE inbox_saved_media SET cap = '%s', by = '%s', img = %s, tries = tries + 1, at = %s WHERE url = '%s'"
+          % (esc(cap[:600].replace('\x00', '')), esc(by[:80]), "'%s'" % img if img else 'NULL', 'now()' if done else 'NULL', esc(r['url'])))
+        n += ok
+    return n
 NEW_JS = "var N = Application('Notes'); var n = N.Note({ body: %s }); N.defaultAccount().defaultFolder().notes.push(n); JSON.stringify('ok')"
 
 def want(note_id, base):
@@ -186,7 +291,7 @@ def want(note_id, base):
 
 def do_actions():
     for a in q("SELECT id, action, target, text FROM inbox_mac_actions WHERE done_at IS NULL ORDER BY id LIMIT 20") or []:
-        if a['action'] in ('edit', 'note', 'delete', 'move'): state_force_notes[0] = True  # reread notes either way, so the page shows what is really there
+        if a['action'] in ('edit', 'note', 'delete', 'move', 'dropline', 'addline'): state_force_notes[0] = True  # reread notes either way, so the page shows what is really there
         moved = None
         try:
             if a['action'] == 'complete':
@@ -210,6 +315,8 @@ def do_actions():
                 x("UPDATE inbox_mac SET id = '%s', title = '%s', modified_at = '%s', body = '%s' WHERE id = '%s'"
                   % (esc(r['id']), esc(r['title']), esc(r['modified']), esc(e['text'][:8000]), esc(a['target'])))
                 moved = r
+            elif a['action'] in ('dropline', 'addline'):
+                change_lines(a)
             elif a['action'] == 'delete':
                 osa(DELETE_JS % (json.dumps(want(a['target'], '')), json.dumps(a['target'])), 60)
                 x("DELETE FROM inbox_mac WHERE id = '%s'" % esc(a['target']))
@@ -357,6 +464,8 @@ if __name__ == '__main__':
     except Exception as e: status['actions_error'] = str(e)[:200]
     try: sticky_files()
     except Exception as e: status['sticky_files_error'] = str(e)[:200]
+    try: saved_media()
+    except Exception as e: status['saved_media_error'] = str(e)[:200]
     try: trello_pics(state)
     except Exception as e: status['trello_pics_error'] = str(e)[:200]
     try: pass

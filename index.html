@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="1798490000">
+<html lang="en" data-build="1798500000">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -927,6 +927,14 @@ a.iconbtn { display:inline-grid; place-items:center; color:inherit; }
 .chain { list-style:none; margin:0; padding:0; } .chain li { display:flex; gap:12px; align-items:flex-start; padding:9px 0; color:var(--faint); } .chain li.n { color:var(--text); font-weight:600; } .chain li.d span { text-decoration:line-through; } .chain li.d .tkdone { background:var(--reply); border-color:var(--reply); color:#fff; }
 .bulk { z-index:25; }
 @media (max-width:900px) { .bdpage { height:auto; min-height:100dvh; padding:calc(10px + env(safe-area-inset-top)) 10px calc(80px + env(safe-area-inset-bottom)); } .bd { display:flex; scroll-snap-type:x mandatory; } .bdcol { flex:0 0 86vw; scroll-snap-align:start; height:calc(100dvh - 250px - env(safe-area-inset-top)); min-height:320px; } .bdtop { flex-wrap:wrap; } .bdadd { flex-basis:100%; } .bca { opacity:1; position:static; } .bddraw { box-shadow:none; } .bddraw .back { display:none; } .bc { cursor:default; } }
+.svtop { display:flex; align-items:center; gap:6px; margin-bottom:12px; flex-wrap:wrap; } .svtop h1 { font-size:20px; margin:0 auto 0 2px; } .svtop .btn.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+.svc { cursor:default; } .svc .bch { gap:10px; } .svc .bch > div { flex:1; min-width:0; font-weight:500; font-size:13.5px; line-height:1.4; overflow-wrap:anywhere; } .svc .tkdone { flex:none; }
+.svv { display:flex; gap:10px; align-items:center; margin-top:8px; color:var(--dim); font-size:12px; line-height:1.4; text-decoration:none; } .svv:hover { color:var(--text); } .svv img, .svv i { flex:none; width:52px; height:68px; object-fit:cover; border-radius:7px; background:var(--accbg); } .svv span { min-width:0; overflow:hidden; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow-wrap:anywhere; }
+.svl { display:inline-block; margin-top:6px; font-size:12px; color:var(--acc2); max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.svpage .bdh b { white-space:nowrap; } .svt { display:-webkit-box; -webkit-line-clamp:6; -webkit-box-orient:vertical; overflow:hidden; } .svt.all { display:block; }
+.svk { field-sizing:content; appearance:none; -webkit-appearance:none; border:0; background:none; font:inherit; font-size:12px; font-weight:600; padding:4px 0; cursor:pointer; } .svk option, .svk optgroup { color:#16161a; background:#fff; } .svk.claude { color:var(--acc2); } .svk.do { color:var(--chase); } .svk.think { color:var(--reply); } .svk.look { color:var(--promise); }
+.svf { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--faint); } a.svf:hover, button.svf:hover { color:var(--text); } button.svf { border:0; background:none; padding:0; font:inherit; cursor:pointer; text-align:left; } a.svf { text-decoration:none; }
+@media (max-width:900px) { .svtop h1 { flex-basis:100%; } .svpage .bdcol { height:calc(100dvh - 235px - env(safe-area-inset-top)); } .svk { padding:8px 0; } }
 .toast .btn { vertical-align:middle; } .bulk b { white-space:nowrap; }
 @media (max-width:900px) {
   .infocus .pbar { display:none; }
@@ -1015,7 +1023,7 @@ function toast(msg, bad) { var t = document.getElementById('toast'); t.textConte
 
 // Changes (read, unread, move, bin) go one at a time, in the order Owen made them,
 // so a quick read-then-unread can never finish the wrong way round.
-var WRITES = { outreachSave:1, outreachSet:1, outreachDelete:1, outreachDraft:1, boardPlace:1, chainSave:1, stickyTick:1, stickyAdd:1, stickyWhy:1, stickyRemove:1, stickyClear:1, stickyUndoClear:1, stickyCreate:1, stickyDelete:1, reviewDecide:1, reviewNote:1, markRead:1, markUnread:1, setPile:1, setChat:1, bin:1, saveDraft:1, doneWith:1, binNoise:1 }, queue = Promise.resolve();
+var WRITES = { outreachSave:1, outreachSet:1, outreachDelete:1, outreachDraft:1, boardPlace:1, chainSave:1, savedSet:1, savedTick:1, stickyTick:1, stickyAdd:1, stickyWhy:1, stickyRemove:1, stickyClear:1, stickyUndoClear:1, stickyCreate:1, stickyDelete:1, reviewDecide:1, reviewNote:1, markRead:1, markUnread:1, setPile:1, setChat:1, bin:1, saveDraft:1, doneWith:1, binNoise:1 }, queue = Promise.resolve();
 function api(op, args) {
   // The server takes 100 emails at a time and used to drop the rest without a word (27 Dec 2026): send them in lots.
   if (args && args.ids && args.ids.length > 100 && /^(markRead|markUnread|setPile|doneWith|bin)$/.test(op)) {
@@ -1178,9 +1186,9 @@ function render1() {
   if (S.view === 'money' || S.view === 'outreach') S.view = 'home';
   if (S.view === 'sort' || S.view === 'slack' || S.view === 'clear') S.view = 'board';
   document.body.classList.toggle('infocus', S.view === 'focus');
-  var mail = S.view !== 'board' && S.view !== 'focus' && S.view !== 'sort' && S.view !== 'compose' && S.view !== 'money' && S.view !== 'home' && S.view !== 'reading' && S.view !== 'trello' && S.view !== 'person' && S.view !== 'review' && S.view !== 'notesort' && S.view !== 'outreach' && S.view !== 'tasks';
+  var mail = S.view !== 'board' && S.view !== 'saved' && S.view !== 'focus' && S.view !== 'sort' && S.view !== 'compose' && S.view !== 'money' && S.view !== 'home' && S.view !== 'reading' && S.view !== 'trello' && S.view !== 'person' && S.view !== 'review' && S.view !== 'notesort' && S.view !== 'outreach' && S.view !== 'tasks';
   var wideList = mail && !S.open && !GS.open && !/^(notes|sticky|whatsapp|slack)$/.test(S.view) && !/^box:/.test(S.view);
-  document.getElementById('root').innerHTML = '<div class="app' + (mail ? ' mail' : '') + (wideList ? ' wide' : '') + (S.slim ? ' slim' : '') + (S.menu ? ' menuopen' : '') + (S.view === 'focus' ? ' focusapp' : '') + '">' + (S.view === 'focus' ? '' : side()) + (S.view === 'board' ? boardView() : S.view === 'focus' && S.data ? focusView() : mail ? (S.view === 'notes' ? notesView() : S.view === 'sticky' ? stickyView() : S.view === 'whatsapp' ? waView() : S.view === 'slack' ? slackView() : /^box:/.test(S.view) ? folderView() : list() + detail()) : S.view === 'sort' ? sortView() : S.view === 'notesort' ? noteSortView() : S.view === 'tasks' ? tasksView() : S.view === 'outreach' ? outreachView() : S.view === 'money' ? moneyView() : S.view === 'compose' ? composeView() : S.view === 'reading' ? reading() : S.view === 'trello' ? trello() : S.view === 'person' ? personView() : S.view === 'review' ? reviewView() : home()) + '</div>';
+  document.getElementById('root').innerHTML = '<div class="app' + (mail ? ' mail' : '') + (wideList ? ' wide' : '') + (S.slim ? ' slim' : '') + (S.menu ? ' menuopen' : '') + (S.view === 'focus' ? ' focusapp' : '') + '">' + (S.view === 'focus' ? '' : side()) + (S.view === 'board' ? boardView() : S.view === 'saved' ? savedView() : S.view === 'focus' && S.data ? focusView() : mail ? (S.view === 'notes' ? notesView() : S.view === 'sticky' ? stickyView() : S.view === 'whatsapp' ? waView() : S.view === 'slack' ? slackView() : /^box:/.test(S.view) ? folderView() : list() + detail()) : S.view === 'sort' ? sortView() : S.view === 'notesort' ? noteSortView() : S.view === 'tasks' ? tasksView() : S.view === 'outreach' ? outreachView() : S.view === 'money' ? moneyView() : S.view === 'compose' ? composeView() : S.view === 'reading' ? reading() : S.view === 'trello' ? trello() : S.view === 'person' ? personView() : S.view === 'review' ? reviewView() : home()) + '</div>';
   var ns = document.querySelector('.rows, .home'); if (ns) ns.scrollTop = keep;
   document.querySelectorAll('[data-keep]').forEach(function (el) { var k = bs[el.dataset.keep]; if (k) { el.scrollTop = k[0]; el.scrollLeft = k[1]; } });
   ne = document.getElementById('noteed'); if (ne) ne.scrollTop = nTop;
@@ -1347,7 +1355,7 @@ function side() {
   var pile = function (k) { var p = pileOf(k), n = unreadCount(k); return '<button class="nav' + (S.view === k ? ' on' : '') + '" title="' + p.title + '" onclick="go(\'' + js(k) + '\')"><span class="dot" style="background:' + p.color + '"></span><em class="lbl">' + p.title + '</em><span class="n">' + (n || '') + '</span></button>'; };
   var h = '<aside class="side"><div class="brand"><div class="logo">' + I.inbox + '</div><em class="lbl">Inbox</em></div><div class="sidescroll">'
     + '<button class="newmail" title="New email" onclick="newMail()">' + I.pen + '<em class="lbl">New email</em></button>'
-    + nv('board', I.board, 'Board', clCount()) + nv('all', I.gmail, 'Email', emUnread(), 'S.f.acct=\'\';') + nv('notes', I.note, 'Notes') + nv('whatsapp', I.wa, 'WhatsApp', waWaiting()) + nv('review', I.check, 'Review', reviewNeeds().length)
+    + nv('board', I.board, 'Board', clCount()) + nv('all', I.gmail, 'Email', emUnread(), 'S.f.acct=\'\';') + nv('saved', I.book, 'Saved') + nv('notes', I.note, 'Notes') + nv('whatsapp', I.wa, 'WhatsApp', waWaiting()) + nv('review', I.check, 'Review', reviewNeeds().length)
     + '<button class="navmore" onclick="S.sideMore=!S.sideMore;try{localStorage.setItem(\'inbox-more2\',S.sideMore?1:0)}catch(e){};render()">' + (S.sideMore ? '▾ Hide' : '▸ More') + '</button>';
   if (S.sideMore) {
     h += nv('home', I.home, 'Overview') + nv('tasks', PILE_ICON.todo, 'Task list') + nv('reading', I.book, 'Reading list') + pile('promise') + pile('chase') + nv('sticky', I.sticky, 'Sticky notes', stickyTotal())
@@ -3810,7 +3818,7 @@ function load(op) {
 }
 function refresh() { if (!S.refreshing) load('refresh'); }
 // Opens instantly with what it showed last time (this browser only), then updates.
-function saveCache(d) { try { localStorage.setItem('inbox-cache', JSON.stringify(Object.assign({}, d, { savedAt:Date.now() }))); } catch (e) { try { localStorage.removeItem('inbox-cache'); } catch (x) {} } }
+function saveCache(d) { try { localStorage.setItem('inbox-cache', JSON.stringify(Object.assign({}, d, { savedAt:Date.now() }))); } catch (e) { try { localStorage.removeItem('inbox-cache'); localStorage.removeItem('inbox-saved'); } catch (x) {} } }
 // Only shown if under 12 hours old: his phone opened on a month-old copy, full of emails he had dealt with (28 Dec 2026).
 function readCache() { try { var c = JSON.parse(localStorage.getItem('inbox-cache') || 'null'); return c && Date.now() - c.savedAt < 12 * 3600000 ? c : null; } catch (e) { return null; } }
 
@@ -3852,7 +3860,7 @@ function stOk() { return !!S.st && S.stExp > Date.now() + 60000; }
 function renewPass() { if (S.key) return; if (!S.st || S.stExp < Date.now() + 7 * 86400000) stGet(); }
 function stClear() { S.st = ''; S.stExp = 0; try { localStorage.removeItem('inbox-st'); } catch (e) {} }
 function stGet() { if (stGet.busy) return; stGet.busy = true; send1('session').then(function (d) { stGet.busy = false; if (d && d.st) { S.st = d.st; S.stExp = d.exp; try { localStorage.setItem('inbox-st', JSON.stringify(d)); } catch (e) {} } }).catch(function () { stGet.busy = false; }); }
-function signOut() { S.token = ''; stClear(); S.data = null; try { localStorage.removeItem('inbox-id'); localStorage.removeItem('inbox-cache'); } catch (e) {} if (window.google && google.accounts) google.accounts.id.disableAutoSelect(); render(); }
+function signOut() { S.token = ''; stClear(); S.data = null; try { localStorage.removeItem('inbox-id'); localStorage.removeItem('inbox-cache'); localStorage.removeItem('inbox-saved'); } catch (e) {} if (window.google && google.accounts) google.accounts.id.disableAutoSelect(); render(); }
 
 document.addEventListener('keydown', function (ev) {
   if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'k') { ev.preventDefault(); if (S.view !== 'home') go('home'); setTimeout(function () { var a = document.getElementById('askq'); if (a) a.focus(); }, 30); return; }
@@ -4013,6 +4021,70 @@ function boardView() {
   var wn = unreadCount('chase'); h += wn ? '<div class="bdfoot" style="float:right"><button class="btn sm ghost" onclick="go(\'chase\')">' + wn + ' waiting on other people</button></div>' : '';
   if (op) h += '<div class="bdfoot"><button class="btn sm ghost" onclick="BD.opened=!BD.opened;render()">' + (BD.opened ? 'Hide' : 'Show') + ' ' + op + ' you opened but never finished</button></div>' + (BD.opened ? '<div class="bdold" data-keep="old">' + bdMailCol(secs[5]) + '</div>' : '');
   return h + '</main>' + bdDrawer();
+}
+// ---- Saved (28 Dec, Owen: notes with "multiple in one note", Trello, "lots of reels and tiktoks"; "grouped and individually removed
+// once ticked off"). One line, one tick. Sorted on the server (INBOX_SAVED.js); anything he changes here always wins. ----
+var SV = { d:(function () { try { return JSON.parse(localStorage.getItem('inbox-saved') || 'null'); } catch (e) { return null; } })(), at:0, busy:false, f:'', old:false, gone:false, pics:null, err:'' };
+var SVP = [['songdrafts', '#2fae74'], ['TEZ', '#e5533d'], ['Moon', '#6c63ff'], ['Omellette', '#d9a032'], ['Life and money', '#8a8b94']];
+var SVK = [['claude', 'For Claude'], ['do', 'Do it'], ['think', 'Think about'], ['look', 'Look up']];
+function svLoad(force) {
+  if (SV.busy || (!force && SV.d && Date.now() - SV.at < 120000)) return; SV.busy = true; SV.at = Date.now();
+  api('saved').then(function (d) { SV.d = d; SV.err = ''; SV.busy = false; svShow(); if (d.waiting) svSort(0); if (!SV.pics) svPics(); })
+    .catch(function (e) { SV.busy = false; SV.err = e.message; svShow(); });
+}
+function svShow() { if (SV.d) try { localStorage.setItem('inbox-saved', JSON.stringify(SV.d)); } catch (e) {}
+  if (S.view === 'saved' && !(document.activeElement && document.activeElement.className.indexOf('svk') >= 0)) render(); }
+function svPics() { SV.pics = {}; api('savedPics').then(function (l) { (l || []).forEach(function (m) { SV.pics[m.url] = m.img; }); svShow(); }).catch(function () { SV.pics = null; }); }
+function svSort(n) {
+  if (SV.sorting) return; SV.sorting = true; svShow();
+  api('savedSort').then(function (r) { return api('saved').then(function (d) { SV.d = d; SV.sorting = false; svShow(); if (r.sorted && d.waiting && n < 14) svSort(n + 1); }); })
+    .catch(function (e) { SV.sorting = false; SV.sortErr = e.message; svShow(); });
+}
+function svNew(x) { return x.claude || Date.now() - Date.parse(x.at) < 7 * 86400000; }
+function svWords(x) { return String(x.t).replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim(); }
+function svName(v) { return v.cap || (/tiktok/.test(v.u) ? 'TikTok' : 'Instagram') + (v.by ? ' by ' + v.by : ' video'); }
+function svUrls(x) { var all = (String(x.t + ' ' + x.d).match(/https?:\/\/[^\s<>"')\]]+/g) || []).concat(x.links || []); return all.filter(function (u, i) { return all.indexOf(u) === i && !/(instagram|tiktok)\.com\//.test(u); }); }
+function savedView() {
+  setTimeout(svLoad, 0);
+  var d = SV.d; if (!d) return '<main class="bdpage svpage"><div class="svtop"><h1>Saved</h1></div>' + (SV.err ? '<div class="bdst"><b>Could not get your saved things</b><button class="btn sm pri" onclick="svLoad(true)">Try again</button></div>' : '<div class="bd">' + '<div class="bdcol"><div class="skel"></div><div class="skel"></div></div>'.repeat(5) + '</div>') + '</main>';
+  var older = d.items.filter(function (x) { return !svNew(x); }).length, l = d.items.filter(function (x) { return (SV.old || svNew(x)) && (!SV.f || x.k === SV.f); });
+  var h = '<main class="bdpage svpage"><div class="svtop"><h1>Saved</h1>' + [['', 'Everything']].concat(SVK).map(function (k) { return '<button class="btn sm' + (SV.f === k[0] ? ' on' : ' ghost') + '" aria-pressed="' + (SV.f === k[0]) + '" onclick="SV.f=\'' + k[0] + '\';render()">' + k[1] + '</button>'; }).join('') + '</div>';
+  if (SV.sorting || d.waiting) h += '<div class="bdst"><b>' + (SV.sorting ? 'Sorting ' + d.waiting + ' more' : d.waiting + ' not sorted yet') + '</b>' + (SV.sorting ? '' : '<button class="btn sm" onclick="svSort(0)">Sort now</button>') + '</div>';
+  h += SV.gone ? svGone(d) : '<div class="bd" data-keep="sv">' + SVP.map(function (p) {
+    var r = l.filter(function (x) { return x.p === p[0]; }).sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; });
+    return '<div class="bdcol"><div class="bdh"><span class="dot" style="background:' + p[1] + '"></span><b>' + p[0] + '</b><span class="cln">' + r.length + '</span><span style="flex:1"></span>' + (r.length ? '<button class="btn sm ghost" onclick="svCopy(\'' + js(p[0]) + '\')">Copy</button>' : '') + '</div><div class="bdlist" data-keep="sv-' + p[0] + '">' + (r.map(svCard).join('') || '<div class="bdnone">Nothing here</div>') + '</div></div>'; }).join('') + '</div>';
+  return h + '<div class="bdfoot">' + (older ? '<button class="btn sm ghost" onclick="SV.old=!SV.old;render()">' + (SV.old ? 'Hide older' : 'Show ' + older + ' older than a week') + '</button>' : '') + (d.left ? '<button class="btn sm ghost" onclick="go(\'notes\')">' + d.left + ' notes left out (lyrics, logins, personal)</button>' : '') + (d.ticked.length ? '<button class="btn sm ghost" onclick="SV.gone=!SV.gone;render()">' + (SV.gone ? 'Back to Saved' : 'Ticked off') + '</button>' : '') + '</div></main>';
+}
+function svCard(x) {
+  var w = svWords(x), k = SVK.filter(function (q) { return q[0] === x.k; })[0] || SVK[2];
+  var pick = '<select class="svk ' + k[0] + '" aria-label="What this is for" onchange="svSet(\'' + js(x.key) + '\',this.value);this.blur()">' + '<optgroup label="What it is for">' + SVK.map(function (q) { return '<option value="k:' + q[0] + '"' + (q[0] === x.k ? ' selected' : '') + '>' + q[1] + '</option>'; }).join('') + '</optgroup><optgroup label="Move to">' + SVP.filter(function (p) { return p[0] !== x.p; }).map(function (p) { return '<option value="p:' + p[0] + '">' + p[0] + '</option>'; }).join('') + '</optgroup></select>';
+  return '<article class="bc svc"><div class="bch"><div class="svt"' + (w.length > 150 ? ' style="cursor:pointer" title="Show it all" onclick="this.classList.toggle(\'all\')"' : '') + '>' + (w ? esc(w) : x.vids.length ? esc((/tiktok/.test(x.vids[0].u) ? 'TikTok' : 'Reel') + (x.vids[0].by ? ' by ' + x.vids[0].by : '')) : 'Link') + '</div><button class="tkdone" title="Tick off" aria-label="Tick off ' + esc(w || 'this') + '" onclick="svTick(\'' + js(x.key) + '\')">' + I.check + '</button></div>'
+    + x.vids.map(function (v) { var im = SV.pics && SV.pics[v.u]; return '<a class="svv" target="_blank" rel="noopener" href="' + esc(safeUrl(v.u)) + '">' + (im ? '<img alt="" loading="lazy" src="data:image/jpeg;base64,' + esc(im) + '">' : v.pic ? '<i></i>' : '') + '<span>' + esc(svName(v)) + '</span></a>'; }).join('')
+    + svUrls(x).slice(0, 3).map(function (u) { return '<a class="svl" target="_blank" rel="noopener" href="' + esc(safeUrl(u)) + '">' + esc(u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 60)) + '</a>'; }).join('')
+    + '<div class="bcf">' + pick + (x.src === 'trello' ? '<a class="svf" target="_blank" rel="noopener" href="' + esc(safeUrl(x.url)) + '">Trello: ' + esc(x.from) + '</a>' : '<button class="svf" onclick="openNote(\'' + js(x.id) + '\')">Note: ' + esc(x.from || 'no title') + '</button>') + '</div></article>';
+}
+function svSet(key, v) {
+  var x = SV.d.items.filter(function (i) { return i.key === key; })[0]; if (!x) return; var a = { key:key }, f = v.charAt(0); a[f] = v.slice(2); var was = x[f]; x[f] = a[f]; setTimeout(render, 0);
+  api('savedSet', a).then(function () { if (f === 'p') toast('Moved to ' + a.p); }).catch(function (e) { x[f] = was; render(); fail(e); });
+}
+function svTick(key) {
+  var i = SV.d.items.map(function (x) { return x.key; }).indexOf(key); if (i < 0) return; var x = SV.d.items.splice(i, 1)[0], t = { key:key, t:x.t, at:new Date().toISOString(), from:x.from };
+  SV.d.ticked.unshift(t); render(); toast('Ticked off'); toastBtn('Undo', function () { svBack(key, x); }, 8000);
+  api('savedTick', { key:key }).catch(function (e) { SV.d.items.push(x); SV.d.ticked = SV.d.ticked.filter(function (q) { return q !== t; }); render(); fail(e); });
+}
+function svBack(key, x) {
+  SV.d.ticked = SV.d.ticked.filter(function (q) { return q.key !== key; }); if (x) SV.d.items.push(x); render();
+  api('savedTick', { key:key, undo:true }).then(function () { toast('Put back'); if (!x) setTimeout(function () { svLoad(true); }, 1500); }).catch(function (e) { fail(e); svLoad(true); });
+}
+function svGone(d) {
+  return '<div class="bdcol" style="max-width:640px;width:100%;flex:1"><div class="bdlist">' + (d.ticked.map(function (t) { return '<article class="bc svc"><div class="bch"><div>' + esc(t.t) + '</div><button class="btn sm" onclick="svBack(\'' + js(t.key) + '\')">Put back</button></div></article>'; }).join('') || '<div class="bdnone">Nothing ticked off</div>') + '</div></div>';
+}
+function svCopy(p) {
+  var l = SV.d.items.filter(function (x) { return x.p === p && (SV.old || svNew(x)) && (!SV.f || x.k === SV.f); }).sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; });
+  var out = 'Things I saved for ' + p + ':\n' + SVK.map(function (k) {
+    var r = l.filter(function (x) { return x.k === k[0]; }); return r.length ? '\n' + k[1].toUpperCase() + '\n' + r.map(function (x, i) {
+      return (i + 1) + '. ' + (svWords(x) || 'Video') + (x.d ? '\n   ' + x.d.replace(/\s+/g, ' ') : '') + x.vids.map(function (v) { return '\n   ' + v.u + (v.cap ? ' (' + v.cap.slice(0, 200) + ')' : ''); }).join('') + svUrls(x).map(function (u) { return '\n   ' + u; }).join(''); }).join('\n') + '\n' : ''; }).join('');
+  copyText(out, l.length + ' copied for ' + p);
 }
 function wipStrip(s) {
   return s.rows.length ? '<div class="bdst"><b><span class="dot" style="background:' + s.color + '"></span>' + s.title + '</b><div class="bdstl" data-keep="' + s.key + '">' + s.rows.map(function (r) {
