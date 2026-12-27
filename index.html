@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="1798440000">
+<html lang="en" data-build="1798450000">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -3459,7 +3459,7 @@ function aboutSender(g) {
     if (hb.reply) facts.push('replied ' + hb.reply + '×');
     if (hb.bin) facts.push('binned ' + hb.bin);
     var chats = Object.keys(hb.chat || {}); if (chats.length) facts.push('sent to ' + chats.map(function (c) { return c + (hb.chat[c] > 1 ? ' ×' + hb.chat[c] : ''); }).join(', '));
-    if (!rule && hb.read >= 3 && !hb.reply) hint = 'You always just mark these read. Put them straight in Noise from now on?';
+    if (!rule && hb.read >= 3 && !hb.reply && !OWN_RE.test(k)) hint = 'You always just mark these read. Put them straight in Noise from now on?';
   }
   var piles = ['noise', 'learn', 'reply', 'fix'];
   return '<div class="about2"><span class="av" style="background:' + hue(k) + ';cursor:pointer" onclick="openPerson(\'' + esc(k) + '\')">' + esc(initials(e.from_name || k)) + '</span><div style="min-width:0;flex:1"><b class="plink" title="Everything with them" onclick="openPerson(\'' + esc(k) + '\')">' + esc(e.from_name || k) + '</b> <span class="l3">' + esc(k) + '</span><div class="l3">' + esc(facts.join(' · ')) + '</div>' + (lbNote(k, e.from_name) ? '<div class="lbline" title="What Littlebird saw outside email" onclick="this.classList.toggle(\'open\')">' + I.spark + esc(lbNote(k, e.from_name).note) + '</div>' : '') + '</div>'
