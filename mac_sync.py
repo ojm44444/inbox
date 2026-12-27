@@ -187,6 +187,7 @@ def want(note_id, base):
 def do_actions():
     for a in q("SELECT id, action, target, text FROM inbox_mac_actions WHERE done_at IS NULL ORDER BY id LIMIT 20") or []:
         if a['action'] in ('edit', 'note', 'delete', 'move'): state_force_notes[0] = True  # reread notes either way, so the page shows what is really there
+        moved = None
         try:
             if a['action'] == 'complete':
                 complete_reminder(a['target'])
@@ -202,11 +203,13 @@ def do_actions():
             elif a['action'] == 'edit':
                 e = json.loads(a['text'])
                 w = want(a['target'], e.get('base', ''))
+                if e.get('was') is not None: w['title'] = e['was']  # the page already shows the new title; look for the old one
                 w.update({'html': _html(e['text']), 'plain': e['text']})
                 r = osa(EDIT_JS % (json.dumps(w), json.dumps(a['target'])), 60)
                 # The id can have moved under us; keep the tool pointing at the note it just wrote.
-                x("UPDATE inbox_mac SET id = '%s', title = '%s', modified_at = '%s' WHERE id = '%s'"
-                  % (esc(r['id']), esc(r['title']), esc(r['modified']), esc(a['target'])))
+                x("UPDATE inbox_mac SET id = '%s', title = '%s', modified_at = '%s', body = '%s' WHERE id = '%s'"
+                  % (esc(r['id']), esc(r['title']), esc(r['modified']), esc(e['text'][:8000]), esc(a['target'])))
+                moved = r
             elif a['action'] == 'delete':
                 osa(DELETE_JS % (json.dumps(want(a['target'], '')), json.dumps(a['target'])), 60)
                 x("DELETE FROM inbox_mac WHERE id = '%s'" % esc(a['target']))
@@ -218,10 +221,13 @@ def do_actions():
                 trello_list_pics(a['target'])
             elif a['action'] == 'note':
                 osa(NEW_JS % json.dumps(_html(a['text'])), 60)
-            res = 'ok'
+            res = 'ok moved ' + moved['id'] if moved and moved['id'] != a['target'] else 'ok'
         except Exception as e:
             res = 'error: ' + str(e)[:200]
-        x("UPDATE inbox_mac_actions SET done_at = now(), result = '%s' WHERE id = %d" % (esc(res), int(a['id'])))
+        # He may have typed more while this was being written: then it stays waiting, now based on what was just saved.
+        x("UPDATE inbox_mac_actions SET done_at = now(), result = '%s' WHERE id = %d%s" % (esc(res), int(a['id']), " AND text = '%s'" % esc(a['text']) if moved else ''))
+        if moved: x("UPDATE inbox_mac_actions SET target = '%s', text = (text::jsonb || '%s'::jsonb)::text WHERE id = %d AND done_at IS NULL"
+                    % (esc(moved['id']), esc(json.dumps({'base': moved['modified'], 'was': moved['title']})), int(a['id'])))
 
 STICKY_DIR = os.path.expanduser('~/Sticky files')
 def sticky_files():
