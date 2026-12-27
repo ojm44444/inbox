@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="1798460000">
+<html lang="en" data-build="1798480000">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -900,6 +900,8 @@ a.iconbtn { display:inline-grid; place-items:center; color:inherit; }
 .bcln { display:flex; align-items:flex-start; gap:8px; } .bcln .bcl { flex:1; min-width:0; } .bcln .tkdone { width:17px; height:17px; margin-top:4px; } .bcln .tkdone::after { inset:-5px; } .bcln .tkdone svg { width:11px; height:11px; }
 .gc { cursor:default; } .gc details { font-size:12px; color:var(--dim); margin-top:3px; overflow-wrap:anywhere; } .gc summary { cursor:pointer; color:var(--faint); } .gc .gk, .gs { color:var(--reply); } .gb { display:flex; gap:6px; margin-top:7px; } .gbox { max-width:760px; }
 @media (max-width:900px) { .emh .btn span { display:none; } .emf { display:none; } .bcln .tkdone { width:22px; height:22px; } }
+/* Home screen app: iPhone makes the page one status bar too short, which left a black strip under the bottom bar */
+@media (display-mode:standalone) and (max-width:900px) { html { min-height:calc(100% + env(safe-area-inset-top)); } }
 /* Board (27 Dec 2026) */
 .bdpage { display:flex; flex-direction:column; min-width:0; min-height:0; height:100vh; padding:14px 18px 0; overflow:hidden; }
 .bdst { display:flex; align-items:center; gap:12px; margin:0 0 10px; font-size:13px; } .bdst > b { white-space:nowrap; display:flex; align-items:center; gap:7px; } .bdstl { display:flex; gap:6px; overflow-x:auto; min-width:0; scrollbar-width:none; } .bdsc { flex:none; display:flex; align-items:center; gap:6px; max-width:300px; background:var(--raise); border-radius:8px; padding:5px 10px; } .bdsc > button:first-child { border:0; background:none; color:var(--text); font-size:13px; padding:0; cursor:pointer; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .bdsc .tkdone { flex:none; }
@@ -924,7 +926,7 @@ a.iconbtn { display:inline-grid; place-items:center; color:inherit; }
 .bdtd { padding:22px 26px; overflow-y:auto; } .bdtd h2 { margin:0 44px 6px 0; font-size:22px; line-height:1.3; overflow-wrap:anywhere; }
 .chain { list-style:none; margin:0; padding:0; } .chain li { display:flex; gap:12px; align-items:flex-start; padding:9px 0; color:var(--faint); } .chain li.n { color:var(--text); font-weight:600; } .chain li.d span { text-decoration:line-through; } .chain li.d .tkdone { background:var(--reply); border-color:var(--reply); color:#fff; }
 .bulk { z-index:25; }
-@media (max-width:900px) { .bdpage { height:auto; min-height:100dvh; padding:10px 10px 90px; } .bd { display:flex; scroll-snap-type:x mandatory; } .bdcol { flex:0 0 86vw; scroll-snap-align:start; height:calc(100dvh - 250px); } .bdtop { flex-wrap:wrap; } .bdadd { flex-basis:100%; } .bca { opacity:1; position:static; } .bddraw { box-shadow:none; } .bddraw .back { display:none; } .bc { cursor:default; } }
+@media (max-width:900px) { .bdpage { height:auto; min-height:100dvh; padding:calc(10px + env(safe-area-inset-top)) 10px calc(80px + env(safe-area-inset-bottom)); } .bd { display:flex; scroll-snap-type:x mandatory; } .bdcol { flex:0 0 86vw; scroll-snap-align:start; height:calc(100dvh - 250px - env(safe-area-inset-top)); min-height:320px; } .bdtop { flex-wrap:wrap; } .bdadd { flex-basis:100%; } .bca { opacity:1; position:static; } .bddraw { box-shadow:none; } .bddraw .back { display:none; } .bc { cursor:default; } }
 .toast .btn { vertical-align:middle; } .bulk b { white-space:nowrap; }
 @media (max-width:900px) {
   .infocus .pbar { display:none; }
@@ -3548,7 +3550,9 @@ function mergeLocal(L) {
   Object.keys(o).forEach(function (id) { if (!L[id] || o[id].at > L[id].at) L[id] = o[id]; }); return L;
 }
 window.addEventListener('storage', function (ev) { if (ev.key === 'inbox-local' && S.data) { S.local = mergeLocal(S.local || {}); applyLocal(S.data); render(); } });
-function rememberCat(ids, cat) { S.localCat = S.localCat || {}; var t = Date.now(); ids.forEach(function (id) { S.localCat[id] = { cat:cat, at:t }; }); }
+function rememberCat(ids, cat) {
+  try { var mr = JSON.parse(localStorage.getItem('inbox-myreply') || '{}'); ids.forEach(function (id) { if (cat === 'reply') mr[id] = 1; else delete mr[id]; }); localStorage.setItem('inbox-myreply', JSON.stringify(mr)); } catch (x) {}
+  S.localCat = S.localCat || {}; var t = Date.now(); ids.forEach(function (id) { S.localCat[id] = { cat:cat, at:t }; }); }
 // sent = when that request left. A reply asked for before a mark can't know about it, so it never clears or undoes it.
 function applyLocal(d, sent) {
   if (d && d.emails) d.emails = d.emails.filter(function (e) { return !HIDDEN_ACCTS[e.account]; });
@@ -3795,15 +3799,32 @@ function load(op) {
 }
 function refresh() { if (!S.refreshing) load('refresh'); }
 // Opens instantly with what it showed last time (this browser only), then updates.
-function saveCache(d) { try { localStorage.setItem('inbox-cache', JSON.stringify(d)); } catch (e) { try { localStorage.removeItem('inbox-cache'); } catch (x) {} } }
-function readCache() { try { return JSON.parse(localStorage.getItem('inbox-cache') || 'null'); } catch (e) { return null; } }
+function saveCache(d) { try { localStorage.setItem('inbox-cache', JSON.stringify(Object.assign({}, d, { savedAt:Date.now() }))); } catch (e) { try { localStorage.removeItem('inbox-cache'); } catch (x) {} } }
+// Only shown if under 12 hours old: his phone opened on a month-old copy, full of emails he had dealt with (28 Dec 2026).
+function readCache() { try { var c = JSON.parse(localStorage.getItem('inbox-cache') || 'null'); return c && Date.now() - c.savedAt < 12 * 3600000 ? c : null; } catch (e) { return null; } }
 
 function renderGate() {
   document.getElementById('root').innerHTML = '<div class="gate"><div class="box2"><div class="logo" style="width:44px;height:44px;margin:0 auto 14px;border-radius:12px">' + I.inbox + '</div>'
-    + '<h1 style="margin:0;font-size:18px">Inbox</h1><div style="color:var(--dim);margin:4px 0 18px">Private. Sign in with your Google account.</div><div id="gbtn" style="display:flex;justify-content:center"></div></div></div>';
+    + '<h1 style="margin:0;font-size:18px">Inbox</h1><div style="color:var(--dim);margin:4px 0 18px">Private. Sign in with your Google account.</div><div id="gbtn" style="display:flex;justify-content:center"></div>' + (iosApp() ? '<button class="btn" style="margin-top:14px;min-height:44px" onclick="pageSignIn()">Not working? Try this way</button>' : '') + '</div></div>';
   gsi();
 }
 // Google gives a signed ID token (about an hour), kept in this browser until it runs out.
+// Backup for the iPhone home screen app, where Google's pop-up sometimes can't hand the sign-in back (28 Dec 2026, "Wont even let me log in"): the whole page goes to Google and comes back.
+function iosApp() { return navigator.standalone === true; }
+function pageSignIn() {
+  var a = new Uint8Array(32); crypto.getRandomValues(a); var h = Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''), x = { state:h.slice(0, 32), nonce:h.slice(32), at:Date.now() };
+  localStorage.setItem('inbox-auth', JSON.stringify(x));
+  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id:CLIENT_ID, redirect_uri:'https://ojm44444.github.io/inbox/', response_type:'id_token', scope:'openid email', prompt:'select_account', state:x.state, nonce:x.nonce });
+}
+// Back from Google: only taken if it answers the sign-in this phone started in the last 10 minutes. The server still checks Google's signature.
+function pageSignedIn() {
+  if (!/(^#|&)(id_token|error)=/.test(location.hash)) return;
+  var p = new URLSearchParams(location.hash.slice(1)), x = null, t = p.get('id_token') || ''; history.replaceState(null, '', location.pathname + location.search);
+  try { x = JSON.parse(localStorage.getItem('inbox-auth') || 'null'); localStorage.removeItem('inbox-auth'); } catch (e) {}
+  if (!t || !x || Date.now() - x.at > 600000 || p.get('state') !== x.state) return;
+  try { if (JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).nonce !== x.nonce) return; } catch (e) { return; }
+  localStorage.setItem('inbox-id', t);
+}
 function gsi() {
   if (!window.google || !google.accounts) { setTimeout(gsi, 200); return; }
   if (!gsi.done) { google.accounts.id.initialize({ client_id:CLIENT_ID, callback:onCred, auto_select:true, use_fedcm_for_prompt:true, itp_support:true }); gsi.done = true; }
@@ -3906,6 +3927,16 @@ function wipState(e) {
   var w = (S.data && S.data.wip) || {}; if ((w.wip || []).indexOf(e.id) >= 0) return 'wip';
   var d = !(w.seen || {})[e.id] && (w.done || {})[e.id]; return d && !(Date.parse(e.received_at) > Date.parse(d)) ? 'finished' : '';
 }
+// Nobody is waiting on these: automatic mail and marketing go to To read, never Reply (28 Dec 2026). What he drags to Reply himself stays there.
+function autoMail(e) {
+  var f = String(e.from_email || '').toLowerCase(), n = e.from_name || '', s = e.subject || '', mine = {};
+  try { mine = JSON.parse(localStorage.getItem('inbox-myreply') || '{}'); } catch (x) {}
+  if (mine[e.id] || e.why === 'Your rule' || /@(songdrafts|wearetez)\.com$|^(ojm221100|songdraftsapp)@gmail\.com$|comments-noreply@docs\.google\.com/.test(f)) return false;
+  if (/^(automatic reply|auto-?reply|out of (the )?office)\b/i.test(s)) return true;
+  if (/^((.*[-+._])?(no-?reply|do-?not-?reply)|notifications?|news|newsletters?|marketing|mailer|updates?|alerts?|routine|receipts?|invoice([-+].*)?|position-tracking|customer\.?services?)@/.test(f) || /@(e|em|email|mail|news|mailer|marketing)\.[^.]+\.[^.]+$|\.brevosend\.com$/.test(f)) return true;
+  if (/^re:/i.test(s)) return false;
+  return /promo/i.test(e.gmail_tab || '') || /^\S+ (from|at) \S/i.test(n);
+}
 function clSections() {
   var b = { tasks:[], reply:[], fix:[], learn:[], rest:[], opened:[], wait:[], finished:[], wip:[] };
   ((S.data && S.data.emails) || []).forEach(function (e) {
@@ -3919,7 +3950,8 @@ function clSections() {
     // An alarm from his own systems is always Fix. One he answered last is waiting on them, not noise. Not sorted yet: Reply, where he will see it.
     if (/@songdrafts\.com$|^(ojm221100|songdraftsapp)@gmail\.com$/i.test(e.from_email || '') && /\b(alarm|not be saving|script error)\b/i.test(e.subject || '')) return void b.fix.push(e);
     if (e.category === 'chase' || e.category === 'promise') return void b.wait.push(e);
-    b[e.category === 'noise' ? 'rest' : b[e.category] && e.category !== 'tasks' ? e.category : 'reply'].push(e);
+    var k = e.category === 'noise' ? 'rest' : b[e.category] && e.category !== 'tasks' ? e.category : 'reply';
+    b[k === 'reply' && autoMail(e) ? 'learn' : k].push(e);
   });
   // The same email in both his inboxes is one line, and counts as finished only when both copies are.
   var same = function (e) { return bareSubject(e.subject).toLowerCase() + '|' + Date.parse(e.received_at); }, on = {}; b.wip.forEach(function (e) { on[same(e)] = 1; });
@@ -3960,7 +3992,7 @@ function bdCards(s) {
   return out;
 }
 function boardView() {
-  if (S.loading || !S.data) return '<main class="bdpage"><div class="bd">' + '<div class="bdcol"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>'.repeat(5) + '</div></main>';
+  if (S.loading || !S.data) return '<main class="bdpage"><div class="bdst"><b>' + (!S.loading ? 'Could not get your emails' : S.loadSlow ? 'Still loading, the connection is slow' : 'Getting your latest emails…') + '</b>' + (!S.loading || S.loadSlow ? '<button class="btn sm pri" onclick="location.reload()">Try again</button>' : '') + '</div><div class="bd">' + '<div class="bdcol"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>'.repeat(5) + '</div></main>';
   tvLoad(); setTimeout(qaPreview, 0);
   var secs = clSections(), h = '<main class="bdpage"><div class="bdtop"><div class="bdadd">' + qaForm() + '</div><button class="btn sm" onclick="chainNew()">Steps in order</button>'
     + (TV.pend ? '<button class="btn sm" onclick="tvUndo()">Undo</button>' : S.undo.length ? '<button class="btn sm" onclick="undoLast()">Undo</button>' : '') + '<button class="btn sm pri" onclick="fxStart()">Focus</button></div>' + dayStrip(secs) + wipStrip(secs[6]) + wipStrip(secs[7]) + '<div class="bd" data-keep="bd">';
@@ -4177,7 +4209,7 @@ function tidyText(x) { return String(x || '').replace(/[\u00ad\u034f\u200b-\u200
 var TK = { pick:false, sel:{}, more:{}, edit:null };
 function tkClean(s) { s = bareSubject(s).replace(/^(your task|your decision|one line needed|your words needed|task \d+ of \d+)\s*:\s*/i, ''); return s.charAt(0).toUpperCase() + s.slice(1); }
 function taskList() {
-  var out = [];
+  var out = []; if (!S.data) return out;
   (S.data.reminders || []).forEach(function (x) { out.push({ key:'rem:' + x.id, kind:'rem', id:x.id, x:x, title:x.title, src:'Reminder', meta:x.list || '', body:x.body || '', t:x.made || '', due:x.due }); });
   clRows((S.data.emails || []).filter(function (e) { return (!e.status || e.status === 'open') && (e.category === 'todo' || (e.category === 'promise' && !e.gmail_read)) && !wipState(e); })).forEach(function (r) {
     var e = r.e, p = e.category === 'promise', d = p && String(e.why || '').match(/by (\d{4}-\d{2}-\d{2})/);
@@ -4383,6 +4415,7 @@ function clKeys(ev) {
   var vw = new URLSearchParams(location.search).get('view'); if (vw === 'review') S.view = 'review';
   // Security audit 8 Nov 2026: no key in the address bar any more; Google sign-in only. Strip any old ?k= link.
   if (new URLSearchParams(location.search).get('k')) history.replaceState(null, '', location.pathname);
+  pageSignedIn();
   try { var tok = localStorage.getItem('inbox-id') || ''; if (tok && tokenExp(tok) > Date.now() + 60000) S.token = tok; } catch (e) {}
   try { var sp = JSON.parse(localStorage.getItem('inbox-st') || 'null'); if (sp && sp.st && sp.exp > Date.now() + 60000) { S.st = sp.st; S.stExp = sp.exp; } } catch (e) {}
   if (stOk() && S.stExp < Date.now() + 25 * 86400000) setTimeout(stGet, 3000);
