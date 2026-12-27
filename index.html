@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="1798450000">
+<html lang="en" data-build="1798460000">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -3322,7 +3322,6 @@ function emSecs(l) {
   l.forEach(function (g) {
     // The one that is open stays where it was, even once it counts as read.
     var ws = wipState(g.items[0]), k = ws || (!g.unread.length && g.id !== S.open && g.pile !== 'todo' ? 'read' : g.pile === 'chase' || g.pile === 'promise' ? 'wait' : g.pile === 'new' ? 'reply' : g.pile);
-    if (ws === 'finished' && !g.unread.length) k = 'read';
     if (EM.by === 'proj' && !/^(read|wip|finished)$/.test(k)) { var p = emProj(g); return put('p:' + p, p === 'General TO DOs' ? 'Everything else' : chatShort(p), CHAT_COLOURS[p] || 'var(--faint)', g); }
     var x = EM_SECS.filter(function (z) { return z[0] === k; })[0]; put(k, x[1], x[2], g);
   });
@@ -3882,10 +3881,10 @@ var CL = { sel:{}, open:null, cur:null, acct:'', shut:{ tasks:1, opened:1 }, don
 function flat(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
 function bareSubject(s) { return flat(String(s || '').replace(/^((re|fwd?):\s*)+/i, '')); }
 // The same email landing in two of his inboxes, or ten copies of one alert, is one row. Every copy goes with it.
-function clRows(list) {
+function clRows(list, bySubject) {
   var by = {}, out = [];
   list.forEach(function (e) {
-    var k = String(e.from_email || '').toLowerCase() + '|' + bareSubject(e.subject).toLowerCase(), r = by[k];
+    var k = (bySubject ? '' : String(e.from_email || '').toLowerCase()) + '|' + bareSubject(e.subject).toLowerCase(), r = by[k];
     if (!r) { r = by[k] = { k:e.id, e:e, items:[] }; out.push(r); }
     r.items.push(e);
   });
@@ -3905,13 +3904,15 @@ var CL_SECS = [
 // His WIP label (27 Dec): on = a chat is working on it. Off and unread again = finished, for him to see. A new message on it opens it again.
 function wipState(e) {
   var w = (S.data && S.data.wip) || {}; if ((w.wip || []).indexOf(e.id) >= 0) return 'wip';
-  var d = (w.done || {})[e.id]; return d && !(Date.parse(e.received_at) > Date.parse(d)) ? 'finished' : '';
+  var d = !(w.seen || {})[e.id] && (w.done || {})[e.id]; return d && !(Date.parse(e.received_at) > Date.parse(d)) ? 'finished' : '';
 }
 function clSections() {
   var b = { tasks:[], reply:[], fix:[], learn:[], rest:[], opened:[], wait:[], finished:[], wip:[] };
   ((S.data && S.data.emails) || []).forEach(function (e) {
-    if ((e.status && e.status !== 'open') || (CL.acct && (e.account || 'personal') !== CL.acct)) return;
-    var ws = wipState(e); if (ws && e.kind !== 'chase') return void b[ws === 'finished' && e.gmail_read ? 'opened' : ws].push(e);
+    if (CL.acct && (e.account || 'personal') !== CL.acct) return;
+    // These two stay up whether or not the email was archived or read: finished only goes when he ticks it.
+    var ws = wipState(e); if (ws && e.kind !== 'chase') return void b[ws].push(e);
+    if (e.status && e.status !== 'open') return;
     if (e.category === 'todo') return void b.tasks.push(e);
     if (e.kind !== 'in' || e.account === 'whatsapp') return;
     if (e.gmail_read) return void b.opened.push(e);
@@ -3920,7 +3921,10 @@ function clSections() {
     if (e.category === 'chase' || e.category === 'promise') return void b.wait.push(e);
     b[e.category === 'noise' ? 'rest' : b[e.category] && e.category !== 'tasks' ? e.category : 'reply'].push(e);
   });
-  return CL_SECS.map(function (s) { return Object.assign({}, s, { rows:clRows(b[s.key]) }); });
+  // The same email in both his inboxes is one line, and counts as finished only when both copies are.
+  var same = function (e) { return bareSubject(e.subject).toLowerCase() + '|' + Date.parse(e.received_at); }, on = {}; b.wip.forEach(function (e) { on[same(e)] = 1; });
+  b.finished = b.finished.filter(function (e) { return !on[same(e)]; });
+  return CL_SECS.map(function (s) { return Object.assign({}, s, { rows:clRows(b[s.key], s.key === 'wip' || s.key === 'finished') }); });
 }
 function clCount() { return clSections().reduce(function (n, s) { return n + (s.count ? s.rows.length : 0); }, 0); }
 function clAll() { var o = []; clSections().forEach(function (s) { o = o.concat(s.rows); }); return o; }
