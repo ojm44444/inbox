@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="1798480000">
+<html lang="en" data-build="1798490000">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1003,6 +1003,8 @@ var S = { token:'', key:'', data:null, view:'board', open:null, sel:{}, drafts:{
   f:{ q:'', unread:true, unreadAll:false, chat:'', acct:'', tab:(function () { try { var v = localStorage.getItem('inboxTab'); return v === null ? 'primary' : v; } catch (e) { return 'primary'; } })() } };
 
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+// For words that go inside a button's code, onclick="open('...')": a quote or backslash in someone's address must stay text.
+function js(s) { return esc(String(s == null ? '' : s).replace(/[\\'"<>&\u0000-\u001f\u2028\u2029]/g, function (c) { return '\\u' + ('000' + c.charCodeAt(0).toString(16)).slice(-4); })); }
 function ago(at) { var m = (Date.now() - Date.parse(at)) / 60000; if (m < 60) return Math.max(1, Math.floor(m)) + 'm'; if (m < 1440) return Math.floor(m / 60) + 'h'; return Math.floor(m / 1440) + 'd'; }
 function hm(iso) { return new Date(iso).toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit', timeZone:'Europe/London' }); }
 function dayName(iso) { return new Date(iso).toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'short', timeZone:'Europe/London' }); }
@@ -1190,7 +1192,7 @@ function render1() {
 // Phone: a bottom bar like a real app.
 function phoneBar() {
   var b = document.getElementById('pbar'); if (!b) { b = document.createElement('nav'); b.id = 'pbar'; b.className = 'pbar'; document.body.appendChild(b); }
-  var it = function (v, icon, label, n) { return '<button class="' + (S.view === v ? 'on' : '') + '" onclick="go(\'' + v + '\')">' + icon + '<span>' + label + '</span>' + (n ? '<i>' + n + '</i>' : '') + '</button>'; };
+  var it = function (v, icon, label, n) { return '<button class="' + (S.view === v ? 'on' : '') + '" onclick="go(\'' + js(v) + '\')">' + icon + '<span>' + label + '</span>' + (n ? '<i>' + n + '</i>' : '') + '</button>'; };
   b.innerHTML = it('board', I.board, 'Board', clCount()) + it('all', I.gmail, 'Email', emUnread()) + it('tasks', PILE_ICON.todo, 'Tasks', tkCount()) + it('notes', I.note, 'Notes', 0) + it('whatsapp', I.wa, 'WhatsApp', waWaiting()) + '<button class="' + (S.menu ? 'on' : '') + '" onclick="S.menu=!S.menu;render()">' + I.board + '<span>Menu</span></button>';
 }
 // ---- Quick sort (Owen, 8 Nov: "like Picnic ... so we could boss through stuff"). One unread email at a time:
@@ -1254,9 +1256,9 @@ function sortView() {
     .replace(/^[ \t]*\n/gm, '').replace(/\n{3,}/g, '\n\n').trim();
   h += '<div class="sortcard" id="sortcard"><div class="sortstamp keep">👍</div><div class="sortstamp bin">🗑</div><div class="sortstamp sticky">📌</div><div class="sortstamp reply">↩︎</div>'
     + '<div class="sorthead"><div class="rowav" style="background:' + hue(e.from_email) + '">' + esc(initials(e.from_name || e.from_email)) + '</div><div style="min-width:0"><div class="t">' + esc(e.from_name || e.from_email) + '</div><div class="l3">' + acctTag(e.account) + ' ' + ago(e.received_at) + ' ago' + (g.unread.length > 1 ? ' · ' + g.unread.length + ' emails' : '') + '</div></div></div>'
-    + '<h2 class="sortsubj">' + esc(e.subject || '') + '</h2>' + (e.why ? '<div class="sortwhy">' + esc(e.why) + '</div>' : '') + '<div class="sortbody">' + linkify(body) + '</div></div>'
+    + '<h2 class="sortsubj">' + esc(e.subject || '') + '</h2>' + (e.why ? '<div class="sortwhy">' + esc(e.why) + '</div>' : '') + '<div class="sortbody">' + links(body) + '</div></div>'
     + '<div class="sorthint"><span>← Bin</span><span>↑ Sticky · ↓ Needs your reply</span><span>Keep →</span></div>'
-    + '<button class="sorttodo" onclick="sortTodo()">' + PILE_ICON.todo + 'To do</button><div class="sortbtns"><button onclick="sortAct(\'reply\')">' + I.reply + '<span>Needs reply</span></button><button onclick="sortAct(\'sticky\',' + (st.id || 0) + ')">' + I.sticky + '<span>' + esc(st.name || 'Sticky') + '</span></button><label class="sortpick">' + I.sticky + '<span>Other sticky…</span><select onchange="sortSticky(this)"><option value="">Pick a sticky</option>' + stickies().map(function (x) { return '<option value="' + x.id + '">' + esc(x.name) + '</option>'; }).join('') + '<option value="new">+ New sticky…</option></select></label>' + (/^(learn|noise|new)$/.test(g.pile) && e.kind === 'in' && e.account !== 'slack' && e.account !== 'whatsapp' ? '<button onclick="unsub(\'' + g.id + '\',true)">' + I.bin + '<span>Unsubscribe</span></button>' : '') + '<button onclick="sortSkip()">' + I.inbox + '<span>Skip</span></button>' + '<button onclick="S.view=\'all\';openG(\'' + g.id + '\')">' + I.inbox + '<span>Open</span></button></div>'
+    + '<button class="sorttodo" onclick="sortTodo()">' + PILE_ICON.todo + 'To do</button><div class="sortbtns"><button onclick="sortAct(\'reply\')">' + I.reply + '<span>Needs reply</span></button><button onclick="sortAct(\'sticky\',' + (st.id || 0) + ')">' + I.sticky + '<span>' + esc(st.name || 'Sticky') + '</span></button><label class="sortpick">' + I.sticky + '<span>Other sticky…</span><select onchange="sortSticky(this)"><option value="">Pick a sticky</option>' + stickies().map(function (x) { return '<option value="' + x.id + '">' + esc(x.name) + '</option>'; }).join('') + '<option value="new">+ New sticky…</option></select></label>' + (/^(learn|noise|new)$/.test(g.pile) && e.kind === 'in' && e.account !== 'slack' && e.account !== 'whatsapp' ? '<button onclick="unsub(\'' + js(g.id) + '\',true)">' + I.bin + '<span>Unsubscribe</span></button>' : '') + '<button onclick="sortSkip()">' + I.inbox + '<span>Skip</span></button>' + '<button onclick="S.view=\'all\';openG(\'' + js(g.id) + '\')">' + I.inbox + '<span>Open</span></button></div>'
     + '<div class="sortfoot"><button class="sortundo" onclick="sortUndo()" title="Undo">↶</button><div class="sortnext">' + deck.slice(1, 6).map(function (x) { return '<span class="rowav" style="background:' + hue(x.items[0].from_email) + '">' + esc(initials(x.items[0].from_name || x.items[0].from_email)) + '</span>'; }).join('') + '</div><div class="l3">' + n + ' of ' + total + '</div></div></main>';
   setTimeout(sortWire, 0);
   return h;
@@ -1341,8 +1343,8 @@ function fitFrame(f) {
 function side() {
   // Owen, 9 Nov: "there's so much stuff here it feels a bit overwhelming", and it didn't scroll. The things he uses
   // every day stay; everything else is folded under More (remembered on this device). The list scrolls.
-  var nv = function (v, icon, label, n, extra) { return '<button class="nav' + (S.view === v && !(v === 'all' && S.f.acct) ? ' on' : '') + '" title="' + label + '" onclick="' + (extra || '') + 'go(\'' + v + '\')">' + icon + '<em class="lbl">' + label + '</em><span class="n">' + (n || '') + '</span></button>'; };
-  var pile = function (k) { var p = pileOf(k), n = unreadCount(k); return '<button class="nav' + (S.view === k ? ' on' : '') + '" title="' + p.title + '" onclick="go(\'' + k + '\')"><span class="dot" style="background:' + p.color + '"></span><em class="lbl">' + p.title + '</em><span class="n">' + (n || '') + '</span></button>'; };
+  var nv = function (v, icon, label, n, extra) { return '<button class="nav' + (S.view === v && !(v === 'all' && S.f.acct) ? ' on' : '') + '" title="' + label + '" onclick="' + (extra || '') + 'go(\'' + js(v) + '\')">' + icon + '<em class="lbl">' + label + '</em><span class="n">' + (n || '') + '</span></button>'; };
+  var pile = function (k) { var p = pileOf(k), n = unreadCount(k); return '<button class="nav' + (S.view === k ? ' on' : '') + '" title="' + p.title + '" onclick="go(\'' + js(k) + '\')"><span class="dot" style="background:' + p.color + '"></span><em class="lbl">' + p.title + '</em><span class="n">' + (n || '') + '</span></button>'; };
   var h = '<aside class="side"><div class="brand"><div class="logo">' + I.inbox + '</div><em class="lbl">Inbox</em></div><div class="sidescroll">'
     + '<button class="newmail" title="New email" onclick="newMail()">' + I.pen + '<em class="lbl">New email</em></button>'
     + nv('board', I.board, 'Board', clCount()) + nv('all', I.gmail, 'Email', emUnread(), 'S.f.acct=\'\';') + nv('notes', I.note, 'Notes') + nv('whatsapp', I.wa, 'WhatsApp', waWaiting()) + nv('review', I.check, 'Review', reviewNeeds().length)
@@ -1372,7 +1374,7 @@ function labelNav() {
   Object.keys(ACCOUNTS).forEach(function (a) {
     var l = S.labels[a]; if (!l || !l.length) return;
     h += '<div class="lblacct"><span class="dot" style="background:' + ACCOUNTS[a].color + '"></span>' + ACCOUNTS[a].label + '</div>' + l.map(function (x) {
-      return '<button class="nav lbl' + (S.view === 'box:label:' + x.id && FD.acct === a ? ' on' : '') + '" title="' + esc(x.name) + '" onclick="FD.open=null;FD.acct=\'' + a + '\';go(\'box:label:' + x.id + '\')" ondragover="event.preventDefault();this.classList.add(\'drop\')" ondragleave="this.classList.remove(\'drop\')" ondrop="event.preventDefault();this.classList.remove(\'drop\');labelDrop(\'' + a + '\',\'' + x.id + '\',event)"><span class="ltag" style="background:' + (x.color || '#6c6d79') + '"></span><em class="lbl">' + esc(x.name) + '</em></button>';
+      return '<button class="nav lbl' + (S.view === 'box:label:' + x.id && FD.acct === a ? ' on' : '') + '" title="' + esc(x.name) + '" onclick="FD.open=null;FD.acct=\'' + js(a) + '\';go(\'box:label:' + x.id + '\')" ondragover="event.preventDefault();this.classList.add(\'drop\')" ondragleave="this.classList.remove(\'drop\')" ondrop="event.preventDefault();this.classList.remove(\'drop\');labelDrop(\'' + js(a) + '\',\'' + js(x.id) + '\',event)"><span class="ltag" style="background:' + (x.color || '#6c6d79') + '"></span><em class="lbl">' + esc(x.name) + '</em></button>';
     }).join('');
   });
   return h + '</div>';
@@ -1392,12 +1394,12 @@ function labelDrop(acct, label, ev) {
 function labelSelect(g) {
   var e = g.items[0], a = e.account || 'personal', l = S.labels && S.labels[a];
   if (!l || !l.map || !l.length) return '';
-  return '<select class="sel" title="Add a Gmail label (it stays in the inbox)" onchange="var v=this.value;this.value=\'\';if(v)labelAdd(\'' + a + '\',v,' + JSON.stringify(g.items.map(function (x) { return x.id; })).replace(/"/g, '&quot;') + ')"><option value="">🏷 Label…</option>' + l.map(function (x) { return '<option value="' + x.id + '">' + esc(x.name) + '</option>'; }).join('') + '</select>';
+  return '<select class="sel" title="Add a Gmail label (it stays in the inbox)" onchange="var v=this.value;this.value=\'\';if(v)labelAdd(\'' + js(a) + '\',v,' + JSON.stringify(g.items.map(function (x) { return x.id; })).replace(/"/g, '&quot;') + ')"><option value="">🏷 Label…</option>' + l.map(function (x) { return '<option value="' + x.id + '">' + esc(x.name) + '</option>'; }).join('') + '</select>';
 }
 S.sideMore = (function () { try { return localStorage.getItem('inbox-more2') === '1'; } catch (e) { return false; } })();
 function tabs() {
   if (window.innerWidth > 900) return '';
-  return '<div class="tabs">' + [['board', 'Board'], ['all', 'Email'], ['tasks', 'Tasks'], ['notes', 'Notes']].map(function (t) { return '<div class="tab' + (S.view === t[0] ? ' on' : '') + '" onclick="go(\'' + t[0] + '\')">' + t[1] + '</div>'; }).join('') + '</div>';
+  return '<div class="tabs">' + [['board', 'Board'], ['all', 'Email'], ['tasks', 'Tasks'], ['notes', 'Notes']].map(function (t) { return '<div class="tab' + (S.view === t[0] ? ' on' : '') + '" onclick="go(\'' + js(t[0]) + '\')">' + t[1] + '</div>'; }).join('') + '</div>';
 }
 
 function home() {
@@ -1426,21 +1428,21 @@ function home() {
   h += reviewHomeCard() + '<div class="hgrid"><div class="hcol">';
   var people2 = pileList('reply').slice(0, 7);
   h += '<div class="box"><h3>' + I.pen + 'People waiting on you<span class="badge">' + pileList('reply').length + '</span><span style="flex:1"></span><button class="btn sm ghost" onclick="go(\'reply\')">All</button></h3>'
-    + (people2.length ? people2.map(function (g) { var e = g.items[0]; return '<div class="mini" onclick="openFrom(\'reply\',\'' + g.id + '\')"><div class="av" title="Everything with them" style="background:' + hue(e.from_email) + '" onclick="event.stopPropagation();openPerson(\'' + esc(e.from_email || '') + '\')">' + esc(initials(e.from_name || e.from_email)) + '</div><div style="min-width:0"><div class="t">' + esc(e.from_name || e.from_email) + ' ' + acctTag(e.account) + '</div><div class="l3">' + esc(e.subject) + '</div></div><div class="s">' + ago(e.received_at) + '</div></div>'; }).join('') : '<div class="empty" style="padding:20px">No one waiting.</div>') + '</div>';
+    + (people2.length ? people2.map(function (g) { var e = g.items[0]; return '<div class="mini" onclick="openFrom(\'reply\',\'' + js(g.id) + '\')"><div class="av" title="Everything with them" style="background:' + hue(e.from_email) + '" onclick="event.stopPropagation();openPerson(\'' + js(e.from_email || '') + '\')">' + esc(initials(e.from_name || e.from_email)) + '</div><div style="min-width:0"><div class="t">' + esc(e.from_name || e.from_email) + ' ' + acctTag(e.account) + '</div><div class="l3">' + esc(e.subject) + '</div></div><div class="s">' + ago(e.received_at) + '</div></div>'; }).join('') : '<div class="empty" style="padding:20px">No one waiting.</div>') + '</div>';
   var pr = pileList('promise').slice(0, 6);
   if (pr.length) h += '<div class="box"><h3><span class="dot" style="background:var(--promise)"></span>You said you\'d<span class="badge">' + pileList('promise').length + '</span><span style="flex:1"></span><button class="btn sm ghost" onclick="go(\'promise\')">All</button></h3>'
-    + pr.map(function (g) { var e = g.items[0]; return '<div class="mini" onclick="openFrom(\'promise\',\'' + g.id + '\')"><div style="min-width:0"><div class="t">' + esc(String(e.why || '').replace(/^You said you'd /, '')) + '</div><div class="l3">' + esc((e.from_name || e.to_email || '') + ' · "' + e.snippet + '"') + '</div></div><div class="s" style="color:var(--promise)">' + ago(e.received_at) + '</div></div>'; }).join('') + '</div>';
+    + pr.map(function (g) { var e = g.items[0]; return '<div class="mini" onclick="openFrom(\'promise\',\'' + js(g.id) + '\')"><div style="min-width:0"><div class="t">' + esc(String(e.why || '').replace(/^You said you'd /, '')) + '</div><div class="l3">' + esc((e.from_name || e.to_email || '') + ' · "' + e.snippet + '"') + '</div></div><div class="s" style="color:var(--promise)">' + ago(e.received_at) + '</div></div>'; }).join('') + '</div>';
   var ch = pileList('chase').slice(0, 6);
   if (ch.length) h += '<div class="box"><h3><span class="dot" style="background:var(--chase)"></span>Waiting on them</h3>'
-    + ch.map(function (g) { var e = g.items[0]; return '<div class="mini" onclick="openFrom(\'chase\',\'' + g.id + '\')"><div style="min-width:0"><div class="t">' + esc(e.from_name || e.to_email) + '</div><div class="l3">' + esc(e.subject) + '</div></div><div class="s wait">' + Math.floor((Date.now() - Date.parse(e.received_at)) / 86400000) + 'd</div></div>'; }).join('') + '</div>';
+    + ch.map(function (g) { var e = g.items[0]; return '<div class="mini" onclick="openFrom(\'chase\',\'' + js(g.id) + '\')"><div style="min-width:0"><div class="t">' + esc(e.from_name || e.to_email) + '</div><div class="l3">' + esc(e.subject) + '</div></div><div class="s wait">' + Math.floor((Date.now() - Date.parse(e.received_at)) / 86400000) + 'd</div></div>'; }).join('') + '</div>';
   var chats = groups().filter(function (g) { return g.isChat && g.unread.length; });
   if (chats.length) {
     h += '<div class="box"><h3>' + I.spark + 'Broken tools, by chat</h3>';
     chats.forEach(function (g) {
       var kinds = issues({ items:g.unread }).map(function (x) { return x.title; });
       h += '<div class="chatrow"><div class="chatico" style="background:' + (CHAT_COLOURS[g.chat] || '#6c6d79') + '">' + esc(initials(chatShort(g.chat))) + '</div>'
-        + '<div style="flex:1;min-width:0;cursor:pointer" onclick="openFrom(\'fix\',\'' + g.id + '\')"><div class="t">' + esc(chatShort(g.chat)) + ' <span class="badge">' + g.unread.length + '</span></div><div class="s">' + esc(kinds.slice(0, 3).join(' · ')) + '</div></div>'
-        + '<button class="btn sm pri" title="Adds these to the ' + esc(stickyFor(g.chat).name) + ' sticky note" onclick="groupToSticky(\'' + g.id + '\')">' + I.sticky + 'To sticky</button><button class="iconbtn" title="Copy and mark done" onclick="copyGroup(\'' + g.id + '\')">' + I.copy + '</button></div>';
+        + '<div style="flex:1;min-width:0;cursor:pointer" onclick="openFrom(\'fix\',\'' + js(g.id) + '\')"><div class="t">' + esc(chatShort(g.chat)) + ' <span class="badge">' + g.unread.length + '</span></div><div class="s">' + esc(kinds.slice(0, 3).join(' · ')) + '</div></div>'
+        + '<button class="btn sm pri" title="Adds these to the ' + esc(stickyFor(g.chat).name) + ' sticky note" onclick="groupToSticky(\'' + js(g.id) + '\')">' + I.sticky + 'To sticky</button><button class="iconbtn" title="Copy and mark done" onclick="copyGroup(\'' + js(g.id) + '\')">' + I.copy + '</button></div>';
     });
     h += '</div>';
   }
@@ -1481,11 +1483,11 @@ function reading() {
   groupsR.forEach(function (g, gi) {
     if (S.openSeries[g.key] == null) S.openSeries[g.key] = gi === 0;
     var open = S.openSeries[g.key], first = g.items[0], last = g.items[g.items.length - 1];
-    h += '<section class="series' + (open ? ' open' : '') + '"><div class="serh" onclick="if(!event.target.closest(\'button\')){S.openSeries[\'' + esc(g.key) + '\']=!S.openSeries[\'' + esc(g.key) + '\'];render()}">'
+    h += '<section class="series' + (open ? ' open' : '') + '"><div class="serh" onclick="if(!event.target.closest(\'button\')){S.openSeries[\'' + js(g.key) + '\']=!S.openSeries[\'' + js(g.key) + '\'];render()}">'
       + '<span class="av" style="background:' + hue(g.key) + '">' + esc(initials(g.name)) + '</span><div style="flex:1;min-width:0"><div class="sert">' + esc(g.name) + ' <span class="badge">' + g.items.length + '</span></div>'
       + '<div class="l3">' + acctTag(first.account) + (g.items.length > 1 ? 'From ' + ago(first.received_at) + ' ago to ' + ago(last.received_at) + ' ago' : ago(first.received_at) + ' ago') + (first.why ? ' · ' + esc(first.why) : '') + '</div></div>'
-      + '<button class="btn sm pri" onclick="copySeries(\'' + esc(g.key) + '\')"' + (S.copyBusy === g.key ? ' disabled' : '') + '>' + I.copy + (S.copyBusy === g.key ? 'Getting them…' : 'Copy all') + '</button>'
-      + (g.unread ? '<button class="btn sm ghost" onclick="readSeries(\'' + esc(g.key) + '\')">' + I.check + 'Mark all read</button>' : '')
+      + '<button class="btn sm pri" onclick="copySeries(\'' + js(g.key) + '\')"' + (S.copyBusy === g.key ? ' disabled' : '') + '>' + I.copy + (S.copyBusy === g.key ? 'Getting them…' : 'Copy all') + '</button>'
+      + (g.unread ? '<button class="btn sm ghost" onclick="readSeries(\'' + js(g.key) + '\')">' + I.check + 'Mark all read</button>' : '')
       + '<span class="chev">' + (open ? '▾' : '▸') + '</span></div>';
     if (open) h += seriesSummary(g);
     if (open) {
@@ -1493,9 +1495,9 @@ function reading() {
       g.items.forEach(function (e, i) {
         if (S.openArt[e.id] == null) S.openArt[e.id] = e === firstUnread;
         var openA = S.openArt[e.id], read = isRead(e);
-        h += '<article class="art' + (read ? ' read' : '') + '"><div class="arth" style="cursor:pointer" onclick="if(!event.target.closest(\'button\')){S.openArt[\'' + e.id + '\']=!S.openArt[\'' + e.id + '\'];render()}"><span class="artn">' + (i + 1) + '</span><div style="flex:1;min-width:0"><div class="artt">' + esc(e.subject) + '</div><div class="l3">' + ago(e.received_at) + ' ago</div></div>'
+        h += '<article class="art' + (read ? ' read' : '') + '"><div class="arth" style="cursor:pointer" onclick="if(!event.target.closest(\'button\')){S.openArt[\'' + js(e.id) + '\']=!S.openArt[\'' + js(e.id) + '\'];render()}"><span class="artn">' + (i + 1) + '</span><div style="flex:1;min-width:0"><div class="artt">' + esc(e.subject) + '</div><div class="l3">' + ago(e.received_at) + ' ago</div></div>'
           + '<button class="btn sm" onclick="readOne(\'' + [e.id].concat(e.dupes || []).join(',') + '\',' + (read ? 'false' : 'true') + ')">' + (read ? I.dotc + 'Unread' : I.check + 'Read') + '</button>'
-          + '<button class="btn sm ghost" onclick="copyEmail(\'' + e.id + '\')">' + I.copy + 'Copy email</button></div>'
+          + '<button class="btn sm ghost" onclick="copyEmail(\'' + js(e.id) + '\')">' + I.copy + 'Copy email</button></div>'
           + (openA ? messages(e.id, e) : '<div class="artsnip">' + (sumLine(g.key, e.id) ? '<span class="sumline">' + I.spark + esc(sumLine(g.key, e.id)) + '</span>' : esc(e.snippet || '')) + '</div>') + '</article>';
       });
     }
@@ -1545,12 +1547,12 @@ function copySeries(key) {
 function sumLine(key, id) { var r = ((S.data && S.data.reading) || {})[key]; return r && r.lines ? r.lines[id] || '' : ''; }
 function seriesSummary(g) {
   var r = ((S.data && S.data.reading) || {})[g.key], busy = S.sumBusy && S.sumBusy[g.key], total = g.items.length + g.items.reduce(function (n, e) { return n + (e.dupes || []).length; }, 0);
-  if (!r) return '<div class="sumcard empty1">' + I.spark + '<div style="flex:1"><b>What this series teaches</b><div class="l3">Reads all ' + g.items.length + ' emails, read or not, and pulls out the lessons, how they write and how you could use it.</div></div><button class="btn sm pri" onclick="makeSummary(\'' + esc(g.key) + '\')"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Reading…' : 'Summarise') + '</button></div>';
+  if (!r) return '<div class="sumcard empty1">' + I.spark + '<div style="flex:1"><b>What this series teaches</b><div class="l3">Reads all ' + g.items.length + ' emails, read or not, and pulls out the lessons, how they write and how you could use it.</div></div><button class="btn sm pri" onclick="makeSummary(\'' + js(g.key) + '\')"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Reading…' : 'Summarise') + '</button></div>';
   var newer = r.n < total;
   var sec = function (t, a) { return a && a.length ? '<div class="sumsec"><div class="sumh">' + t + '</div><ul>' + a.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' : ''; };
   return '<div class="sumcard"><div class="sumtop">' + I.spark + '<b style="flex:1">What this series teaches</b><span class="l3">' + r.n + ' emails · ' + ago(r.at) + ' ago</span>'
-    + '<button class="btn sm ghost" onclick="copySummary(\'' + esc(g.key) + '\',' + esc(JSON.stringify(g.name || g.key)) + ')">' + I.copy + 'Copy</button>'
-    + '<button class="btn sm' + (newer ? ' pri' : ' ghost') + '" onclick="makeSummary(\'' + esc(g.key) + '\',true)"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Reading…' : newer ? 'Update (new emails)' : 'Refresh') + '</button></div>'
+    + '<button class="btn sm ghost" onclick="copySummary(\'' + js(g.key) + '\',' + esc(JSON.stringify(g.name || g.key)) + ')">' + I.copy + 'Copy</button>'
+    + '<button class="btn sm' + (newer ? ' pri' : ' ghost') + '" onclick="makeSummary(\'' + js(g.key) + '\',true)"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Reading…' : newer ? 'Update (new emails)' : 'Refresh') + '</button></div>'
     + '<div class="sumgrid">' + sec('The lessons', r.teaches) + sec('How they write and sell', r.how) + sec('Use it for songdrafts or TEZ', r.use) + '</div></div>';
 }
 function makeSummary(key, force) {
@@ -1572,7 +1574,7 @@ function ideasBox() {
   if (!d.ideas && !S.ideasBusy) return '<div class="box"><h3>' + I.spark + 'Ideas<span style="flex:1"></span><button class="btn sm ghost" onclick="newIdeas()">Find some</button></h3><div class="l3">Emails going cold that are worth a nudge, an answer or a follow-up.</div></div>';
   return '<div class="box"><h3>' + I.spark + 'Ideas<span class="badge">' + list.length + '</span><span style="flex:1"></span><button class="btn sm ghost" onclick="newIdeas()"' + (S.ideasBusy ? ' disabled' : '') + '>' + (S.ideasBusy ? 'Looking…' : 'Refresh') + '</button></h3>'
     + '<div class="bsub">Going cold and worth acting on. ' + (d.at ? 'Found ' + ago(d.at) + ' ago.' : '') + '</div>'
-    + (list.length ? list.map(function (x) { return '<div class="idea"><span class="ii">' + (IDEA_ICON[x.kind] || '👋') + '</span><div class="tt" onclick="openEmail(\'' + esc(x.id) + '\')">' + esc(x.text) + ' ' + acctTag(x.acct) + '</div><button class="iconbtn" title="Not useful" onclick="ideaDone(\'' + esc(x.id) + '\')">✕</button></div>'; }).join('') : '<div class="empty" style="padding:14px">Nothing going cold.</div>') + '</div>';
+    + (list.length ? list.map(function (x) { return '<div class="idea"><span class="ii">' + (IDEA_ICON[x.kind] || '👋') + '</span><div class="tt" onclick="openEmail(\'' + js(x.id) + '\')">' + esc(x.text) + ' ' + acctTag(x.acct) + '</div><button class="iconbtn" title="Not useful" onclick="ideaDone(\'' + js(x.id) + '\')">✕</button></div>'; }).join('') : '<div class="empty" style="padding:14px">Nothing going cold.</div>') + '</div>';
 }
 function newIdeas() { S.ideasBusy = true; render(); api('ideas', { force:true }).then(function (r) { S.data.ideas = r; S.ideasBusy = false; render(); }).catch(function (e) { S.ideasBusy = false; render(); fail(e); }); }
 function ideaDone(id) { var d = S.data.ideas; d.dismissed = (d.dismissed || []).concat([id]); render(); api('ideaDone', { id:id }).catch(fail); }
@@ -1598,9 +1600,18 @@ function copyEmail(id) {
       .then(done, function () { parts.then(copyRich).then(function (ok) { if (ok) done(); }); });
   } else parts.then(copyRich).then(function (ok) { if (ok) done(); });
 }
+// An email's own formatting with anything that could run taken out, before it touches the page.
+function cleanHtml(h) {
+  var doc = new DOMParser().parseFromString(String(h || ''), 'text/html'), out = document.createDocumentFragment();
+  [].forEach.call(doc.querySelectorAll('script,iframe,frame,object,embed,link,meta,base,form,svg,math,template,style,noscript'), function (x) { x.remove(); });
+  [].forEach.call(doc.querySelectorAll('*'), function (x) { [].slice.call(x.attributes).forEach(function (a) {
+    if (/^on/i.test(a.name) || (/^(href|src|action|formaction|xlink:href|background|poster)$/i.test(a.name) && !/^\s*(https?:|mailto:|tel:|cid:|data:image\/|#)/i.test(a.value))) x.removeAttribute(a.name); }); });
+  while (doc.body.firstChild) out.appendChild(document.adoptNode(doc.body.firstChild));
+  return out;
+}
 // Older browsers: select the email on the page and copy it, which keeps the formatting.
 function copyRich(p) {
-  var d = document.createElement('div'); d.contentEditable = 'true'; d.style.cssText = 'position:fixed;left:-9999px;top:0;width:600px'; d.innerHTML = p.html; document.body.appendChild(d);
+  var d = document.createElement('div'); d.contentEditable = 'true'; d.style.cssText = 'position:fixed;left:-9999px;top:0;width:600px'; d.appendChild(cleanHtml(p.html)); document.body.appendChild(d);
   var r = document.createRange(); r.selectNodeContents(d); var sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
   var ok = false; try { ok = document.execCommand('copy'); } catch (x) {} sel.removeAllRanges(); d.remove();
   if (!ok) copyText(p.plain, 'Copied as text'); return ok;
@@ -1626,7 +1637,7 @@ function openInbox(a) { S.f.acct = a; S.f.plat = ''; if (a === 'slack') { go('sl
 function inboxNav() {
   var by = {}; ((S.data && S.data.emails) || []).forEach(function (e) { if (inMail(e) && !isRead(e)) by[e.account || 'personal'] = (by[e.account || 'personal'] || 0) + 1; });
   return Object.keys(ACCOUNTS).filter(function (a) { return a !== 'slack'; }).map(function (a) {
-    return '<button class="nav' + (S.view === 'all' && S.f.acct === a ? ' on' : '') + '" onclick="openInbox(\'' + a + '\')"><span class="dot" style="background:' + ACCOUNTS[a].color + '"></span>' + ACCOUNTS[a].label + '<span class="n">' + (by[a] || '') + '</span></button>';
+    return '<button class="nav' + (S.view === 'all' && S.f.acct === a ? ' on' : '') + '" onclick="openInbox(\'' + js(a) + '\')"><span class="dot" style="background:' + ACCOUNTS[a].color + '"></span>' + ACCOUNTS[a].label + '<span class="n">' + (by[a] || '') + '</span></button>';
   }).join('');
 }
 // ---- One review home (7 Nov 2026, Owen: "why are they not in one place and pretty? songdrafts is the best example") ----
@@ -1718,7 +1729,7 @@ function moneyView() {
   var notes = (o.flags || []).map(function (x) { return { t:x, red:true }; }).concat((o.insights || []).map(function (x) { return { t:x }; }));
   if (notes.length) h += '<div class="mins">' + notes.slice(0, 6).map(function (n) { return '<div class="minsc' + (n.red ? ' red' : '') + '">' + esc(n.t) + '</div>'; }).join('') + '</div>';
   var tab = S.mtab || 'me';
-  h += '<div class="mtabs">' + [['me', 'Me'], ['ads', 'Ads'], ['up', 'Coming up'], ['biz', 'Business'], ['tez', 'TEZ']].map(function (x) { return '<button class="' + (tab === x[0] ? 'on' : '') + '" onclick="S.mtab=\'' + x[0] + '\';render()">' + x[1] + '</button>'; }).join('') + '</div>';
+  h += '<div class="mtabs">' + [['me', 'Me'], ['ads', 'Ads'], ['up', 'Coming up'], ['biz', 'Business'], ['tez', 'TEZ']].map(function (x) { return '<button class="' + (tab === x[0] ? 'on' : '') + '" onclick="S.mtab=\'' + js(x[0]) + '\';render()">' + x[1] + '</button>'; }).join('') + '</div>';
   var row = function (l, v, cls) { return '<div class="mrow"><span>' + l + '</span><b' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</b></div>'; };
   if (tab === 'me') {
     var bva = o.budget_vs_actual || [];
@@ -1774,7 +1785,7 @@ function adsView() {
     + A.rows.map(function (r) {
       var sp = g(r, r.spent), end = g(r, r.monthEnd), w = r.budget ? Math.min(100, Math.round((sp || 0) / r.budget * 100)) : 0, over = r.budget && end > r.budget;
       var st = r.error ? '<span class="mst">Not readable</span>' : r.status !== 'active' ? '<span class="mst mredbg">Stopped: payment failed</span>' : r.perDayOn ? '<span class="mst">On, ' + cur(r, r.perDayOn) + '/day</span>' : '<span class="mst">Nothing running</span>';
-      return '<div class="mbva"><div class="mbvt"><span><b>' + esc(r.label) + '</b> ' + st + '</span><b' + (over ? ' class="mred"' : '') + '>' + (sp == null ? '—' : money(sp)) + ' <i>of</i> <input class="adsb" type="number" min="0" step="5" placeholder="budget £" value="' + (r.budget != null ? r.budget : '') + '" onchange="adsSet(\'' + r.id + '\',this)"></b></div>'
+      return '<div class="mbva"><div class="mbvt"><span><b>' + esc(r.label) + '</b> ' + st + '</span><b' + (over ? ' class="mred"' : '') + '>' + (sp == null ? '—' : money(sp)) + ' <i>of</i> <input class="adsb" type="number" min="0" step="5" placeholder="budget £" value="' + (r.budget != null ? r.budget : '') + '" onchange="adsSet(\'' + js(r.id) + '\',this)"></b></div>'
         + (r.budget ? '<div class="mbar"><span style="width:' + w + '%;background:' + (over ? 'var(--fix)' : '#2fa36b') + '"></span></div>' : '')
         + '<div class="l3">' + [r.spent != null ? cur(r, r.spent) + ' spent' : '', r.monthEnd != null && r.monthEnd > r.spent ? 'about ' + money(end) + ' by month end' : '', r.owed ? 'owes ' + cur(r, r.owed) : '', r.funds != null ? cur(r, r.funds) + ' prepaid left' : '', r.capLeft != null ? cur(r, r.capLeft) + ' before the spending limit' : '', r.payWith ? 'pays with ' + r.payWith : ''].filter(Boolean).join(' · ') + '</div></div>';
     }).join('')
@@ -1817,7 +1828,7 @@ function mlSave() {
 function homeTile(k) {
   var p = PILES.filter(function (x) { return x.key === k; })[0];
   if (p) return '<div class="tile" style="--c:' + p.color + '" onclick="go(\'' + (k === 'learn' ? 'reading' : k) + '\')"><div class="lab"><span class="pico">' + PILE_ICON[k] + '</span>' + p.title + '</div><div class="num">' + unreadCount(k) + '</div><div class="hint">' + p.help + '</div></div>';
-  var t = function (view, color, icon, label, num, hint) { return '<div class="tile" style="--c:' + color + '" onclick="go(\'' + view + '\')"><div class="lab"><span class="pico">' + icon + '</span>' + label + '</div><div class="num">' + num + '</div><div class="hint">' + hint + '</div></div>'; };
+  var t = function (view, color, icon, label, num, hint) { return '<div class="tile" style="--c:' + color + '" onclick="go(\'' + js(view) + '\')"><div class="lab"><span class="pico">' + icon + '</span>' + label + '</div><div class="num">' + num + '</div><div class="hint">' + hint + '</div></div>'; };
   if (k === 'clear') { var cn = clCount(); return t('board', '#ff6b9a', I.inbox, 'Board', cn, cn ? 'Emails to deal with.' : 'Inbox zero.'); }
   if (k === 'tasks') return t('tasks', '#ff9f43', I.check, 'Do first', tkCount(), 'The tasks that matter most now.');
   if (k === 'sort') return t('sort', '#ff6b9a', I.spark, 'Quick sort', sortDeck().length, 'Swipe through unread, one at a time.');
@@ -1832,7 +1843,7 @@ function homeTile(k) {
 }
 function appTiles() {
   var clashes = (S.data.calendar && S.data.calendar.clashes) || [], ev = ((S.data.calendar || {}).events || []).filter(function (e) { return !e.allDay && Date.parse(e.end) > Date.now(); })[0];
-  var t = function (view, color, icon, label, num, hint) { return '<div class="tile" style="--c:' + color + '" onclick="go(\'' + view + '\')"><div class="lab"><span class="pico">' + icon + '</span>' + label + '</div><div class="num">' + num + '</div><div class="hint">' + hint + '</div></div>'; };
+  var t = function (view, color, icon, label, num, hint) { return '<div class="tile" style="--c:' + color + '" onclick="go(\'' + js(view) + '\')"><div class="lab"><span class="pico">' + icon + '</span>' + label + '</div><div class="num">' + num + '</div><div class="hint">' + hint + '</div></div>'; };
   var stN = stickyTotal(), rvN = reviewNeeds().length;
   return '<div class="tiles apps">'
     + t('sort', '#ff6b9a', I.spark, 'Quick sort', sortDeck().length, 'Swipe through unread, one at a time.')
@@ -1868,7 +1879,7 @@ function hubCard(c, pos, total) {
   if (c.detail && c.detail !== c.what) h += '<details class="hubmore"><summary>More detail</summary><p>' + esc(c.detail) + '</p></details>';
   if (c.own) h += '<p class="hubown">' + esc(c.own) + '</p>';
   var links = (c.links || []).map(function (l) { return '<a class="hubbtn ghost" target="_blank" rel="noopener" href="' + esc(safeUrl(l.href)) + '">' + esc(l.label) + ' ↗</a>'; }).join('');
-  if (c.try) links += '<button class="hubbtn ghost" onclick="reviewTry(\'' + esc(c.try) + '\')">Try it</button>';
+  if (c.try) links += '<button class="hubbtn ghost" onclick="reviewTry(\'' + js(c.try) + '\')">Try it</button>';
   if (links) h += '<div class="hublinks">' + links + '</div>';
   var noting = S.rvNote === key;
   h += '<div class="hubacts">'
@@ -2013,7 +2024,7 @@ function copyView() {
 function reviewView() {
   hubLoad();
   var f = S.rvP || 'all', all = hubAll(), c = all[0], total = reviewNeeds().length;
-  var chip = function (pid, label, n, color) { return '<button class="hubchip' + (f === pid ? ' on' : '') + '" onclick="S.rvP=\'' + pid + '\';S.rvNote=null;render()">' + (color ? '<span class="hubdot" style="--c:' + color + '"></span>' : '') + esc(label) + '<em>' + n + '</em></button>'; };
+  var chip = function (pid, label, n, color) { return '<button class="hubchip' + (f === pid ? ' on' : '') + '" onclick="S.rvP=\'' + js(pid) + '\';S.rvNote=null;render()">' + (color ? '<span class="hubdot" style="--c:' + color + '"></span>' : '') + esc(label) + '<em>' + n + '</em></button>'; };
   var chips = '<div class="hubchips">' + chip('all', 'Everything', total) + hubPids().map(function (p) { return chip(p, HUB_SRC[p].name, hubWaiting(p).length, HUB_SRC[p].color); }).join('') + '</div>';
   var gerr = hubPids().some(function (p) { return HUB.p[p] && /google sign-in needed|owner only/i.test(HUB.p[p].error || ''); });
   var errs = gerr ? '<div class="hubwarn">To see songdrafts, Moon and TEZ here, sign in with Google once more. <span id="gbtn"></span> <button class="hubbtn ghost" onclick="hubLoad(true)">Try again</button></div>'
@@ -2089,7 +2100,7 @@ function inboxStrip() {
   var em = ((S.data && S.data.emails) || []);
   var by = {}; em.forEach(function (e) { if (inMail(e) && !isRead(e) && tabOk(e)) by[e.account || 'personal'] = (by[e.account || 'personal'] || 0) + 1; });
   return '<div class="strip"><button class="ichip' + (!S.f.acct ? ' on' : '') + '" onclick="openInbox(\'\')">All inboxes</button>' + Object.keys(ACCOUNTS).map(function (a) {
-    return '<button class="ichip' + (S.f.acct === a ? ' on' : '') + '" style="--c:' + ACCOUNTS[a].color + '" onclick="openInbox(\'' + a + '\')"><span class="dot" style="background:' + ACCOUNTS[a].color + '"></span>' + ACCOUNTS[a].label + '<b>' + (by[a] || 0) + '</b></button>';
+    return '<button class="ichip' + (S.f.acct === a ? ' on' : '') + '" style="--c:' + ACCOUNTS[a].color + '" onclick="openInbox(\'' + js(a) + '\')"><span class="dot" style="background:' + ACCOUNTS[a].color + '"></span>' + ACCOUNTS[a].label + '<b>' + (by[a] || 0) + '</b></button>';
   }).join('') + '</div>';
 }
 
@@ -2098,7 +2109,7 @@ function tabBar() {
   var here = ((S.data && S.data.emails) || []).filter(function (e) { return inMail(e) && !isRead(e) && (!S.f.acct || (e.account || 'personal') === S.f.acct); });
   var tb = {}; here.forEach(function (e) { tb[tabOf(e)] = (tb[tabOf(e)] || 0) + 1; });
   return '<div class="chips acctbar tabbar">' + [['primary', 'Primary']].concat(tabsHere()).filter(function (t) { return t[0] === 'primary' || tb[t[0]] || S.f.tab === t[0]; }).map(function (t) {
-    return '<button class="achip' + (S.f.tab === t[0] ? ' on' : '') + '" onclick="setTab(\'' + t[0] + '\')">' + t[1] + (tb[t[0]] ? '<b>' + tb[t[0]] + '</b>' : '') + '</button>';
+    return '<button class="achip' + (S.f.tab === t[0] ? ' on' : '') + '" onclick="setTab(\'' + js(t[0]) + '\')">' + t[1] + (tb[t[0]] ? '<b>' + tb[t[0]] + '</b>' : '') + '</button>';
   }).join('') + '<button class="achip' + (!S.f.tab ? ' on' : '') + '" onclick="setTab(\'\')">All' + (here.length ? '<b>' + here.length + '</b>' : '') + '</button></div>';
 }
 // ---- Ask your inbox ----
@@ -2110,14 +2121,14 @@ function askBar() {
   if (a.r && a.r.type === 'reminder') h += '<div class="answer"><div class="ansh">' + I.check + '<b>Reminder: ' + esc(a.r.text) + (a.r.due ? ', ' + esc(new Date(a.r.due + 'T12:00:00').toLocaleDateString('en-GB', { weekday:'short', day:'numeric', month:'short' })) : '') + '</b><span style="flex:1"></span><button class="btn sm pri" onclick="addRem(S.ask.r.text,S.ask.r.due);S.ask={};render()">Add to Reminders</button><button class="iconbtn" onclick="S.ask={};render()">✕</button></div></div>';
   if (a.r && a.r.type === 'sticky') h += '<div class="answer"><div class="ansh">' + I.sticky + '<b>Put it on the ' + esc(a.r.name) + ' sticky?</b><span style="flex:1"></span><button class="btn sm pri" onclick="stickyAdd(S.ask.r.sticky,{text:S.ask.r.text});S.ask={};render()">Add</button><button class="iconbtn" onclick="S.ask={};render()">✕</button></div></div>';
   if (a.r && a.r.type === 'search') h += '<div class="answer"><div class="ansh">' + I.search + '<b>' + esc(a.r.answer || (a.r.hits.length ? 'Here is what I found' : 'Nothing found')) + '</b><span style="flex:1"></span><button class="iconbtn" onclick="S.ask={};render()">✕</button></div>'
-    + a.r.hits.map(function (x) { var tag = x.src === 'whatsapp' ? WA_TAG : x.src === 'slack' ? { label:'Slack', color:'#a35bd6' } : ACCOUNTS[x.src] || ACCOUNTS.personal; return '<div class="mini"' + (x.url ? ' onclick="window.open(\'' + esc(gmailHref(x.url)) + '\',\'_blank\')"' : '') + '><div style="min-width:0"><div class="t"><span class="acct" style="--c:' + tag.color + '">' + tag.label + '</span> ' + esc(x.title) + '</div><div class="l3">' + esc(x.who) + ' · ' + esc(new Date(x.at).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'2-digit' })) + ' · ' + esc(x.text) + '</div></div></div>'; }).join('') + '</div>';
+    + a.r.hits.map(function (x) { var tag = x.src === 'whatsapp' ? WA_TAG : x.src === 'slack' ? { label:'Slack', color:'#a35bd6' } : ACCOUNTS[x.src] || ACCOUNTS.personal; return '<div class="mini"' + (x.url ? ' onclick="window.open(\'' + js(safeUrl(gmailHref(x.url))) + '\',\'_blank\')"' : '') + '><div style="min-width:0"><div class="t"><span class="acct" style="--c:' + tag.color + '">' + tag.label + '</span> ' + esc(x.title) + '</div><div class="l3">' + esc(x.who) + ' · ' + esc(new Date(x.at).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'2-digit' })) + ' · ' + esc(x.text) + '</div></div></div>'; }).join('') + '</div>';
   if (a.r && a.r.type === 'notfound') h += '<div class="answer"><div class="ansh">' + I.spark + '<b>' + esc(a.r.text) + '</b><span style="flex:1"></span><button class="iconbtn" onclick="S.ask={};render()">✕</button></div></div>';
   if (a.answer) h += '<div class="answer"><div class="ansh">' + I.spark + '<b>Answer</b><span style="flex:1"></span><button class="iconbtn" onclick="S.ask={};render()">✕</button></div><div class="anst">' + linkify(a.answer) + '</div></div>';
   return h;
 }
 function linkify(t) {
   return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^\s*[*-]\s+/gm, '• ').replace(/\n/g, '<br>')
-    .replace(/\[((?:[a-z]+:)?[0-9A-Za-z:.]{8,40})\]/g, function (m, id) { var e = (S.data.emails || []).filter(function (x) { return x.id === id; })[0]; return e ? '<a class="elink" onclick="openEmail(\'' + id + '\')">' + esc((e.from_name || '').split(' ')[0] || 'email') + ' ↗</a>' : ''; });
+    .replace(/\[((?:[a-z]+:)?[0-9A-Za-z:.]{8,40})\]/g, function (m, id) { var e = (S.data.emails || []).filter(function (x) { return x.id === id; })[0]; return e ? '<a class="elink" onclick="openEmail(\'' + js(id) + '\')">' + esc((e.from_name || '').split(' ')[0] || 'email') + ' ↗</a>' : ''; });
 }
 function askIt(q) {
   q = String(q || '').trim(); if (!q) return;
@@ -2140,7 +2151,7 @@ function briefCard() {
   var stale = b.date !== new Date().toLocaleDateString('en-CA', { timeZone:'Europe/London' });
   return '<div class="brief"><div class="ansh">' + I.sun + '<b>' + (stale ? 'Last brief' : 'Today\'s brief') + '</b><span class="l3">' + ago(b.at) + ' ago</span><span style="flex:1"></span><button class="btn sm ghost" onclick="newBrief()">' + (S.briefBusy ? 'Writing…' : 'Refresh') + '</button></div>'
     + briefLines(b)
-    + (top3Left(b).length ? '<div class="top3">' + top3Left(b).map(function (t, i) { return '<div class="t3" onclick="' + (t.id ? 'openEmail(\'' + esc(t.id) + '\')' : '') + '"><span class="t3n">' + (i + 1) + '</span><span style="flex:1">' + esc(t.text) + '</span><span class="t3done" title="Done" onclick="event.stopPropagation();top3Done(' + esc(JSON.stringify(t.text)) + ')">' + I.check + '</span></div>'; }).join('') + '</div>' : '') + '</div>';
+    + (top3Left(b).length ? '<div class="top3">' + top3Left(b).map(function (t, i) { return '<div class="t3" onclick="' + (t.id ? 'openEmail(\'' + js(t.id) + '\')' : '') + '"><span class="t3n">' + (i + 1) + '</span><span style="flex:1">' + esc(t.text) + '</span><span class="t3done" title="Done" onclick="event.stopPropagation();top3Done(' + esc(JSON.stringify(t.text)) + ')">' + I.check + '</span></div>'; }).join('') + '</div>' : '') + '</div>';
 }
 // A line goes once Owen has dealt with its emails (read, replied, binned) or ticks it off.
 function top3Left(b) { return (b.top3 || []).filter(function (t) { return (b.dismissed || []).indexOf(t.text) < 0 && (!t.id || briefLive(t.id, t.at)); }); }
@@ -2153,8 +2164,8 @@ function briefLines(b) {
   if (!left.length) return '<div class="l3" style="margin:6px 0 10px">All done from this brief. Refresh for a new one.</div>';
   return '<div class="blines">' + left.map(function (it) {
     var live = itemLive(it), k = items.indexOf(it);
-    return '<div class="bl"><span class="ck" title="Done" onclick="briefDone(' + k + ')"></span><span class="bt"' + (live.length ? ' onclick="openEmail(\'' + esc(live[0]) + '\')"' : '') + '>' + esc(it.text) + '</span>'
-      + (live.length ? '<button class="btn sm ghost" onclick="openEmail(\'' + esc(live[0]) + '\')">Open' + (live.length > 1 ? ' ' + live.length : '') + '</button>' : '') + '</div>';
+    return '<div class="bl"><span class="ck" title="Done" onclick="briefDone(' + k + ')"></span><span class="bt"' + (live.length ? ' onclick="openEmail(\'' + js(live[0]) + '\')"' : '') + '>' + esc(it.text) + '</span>'
+      + (live.length ? '<button class="btn sm ghost" onclick="openEmail(\'' + js(live[0]) + '\')">Open' + (live.length > 1 ? ' ' + live.length : '') + '</button>' : '') + '</div>';
   }).join('') + '</div>';
 }
 function top3Done(text) {
@@ -2185,7 +2196,7 @@ function renameRem(id) {
 }
 function taskRow(x) {
   var overdue = x.due && !x.done && x.due < new Date().toLocaleDateString('en-CA', { timeZone:'Europe/London' });
-  return '<div class="task' + (x.done ? ' done' : '') + '"><span class="ck' + (x.done ? ' show' : '') + '" onclick="doneTask(' + x.id + ',' + (!x.done) + ')"></span><span class="tt" ' + (x.email_id ? 'onclick="openEmail(\'' + esc(x.email_id) + '\')" style="cursor:pointer"' : '') + '>' + esc(x.text) + '</span>' + (x.due ? '<span class="due' + (overdue ? ' late' : '') + '">' + new Date(x.due + 'T12:00:00').toLocaleDateString('en-GB', { day:'numeric', month:'short' }) + '</span>' : '') + '</div>';
+  return '<div class="task' + (x.done ? ' done' : '') + '"><span class="ck' + (x.done ? ' show' : '') + '" onclick="doneTask(' + x.id + ',' + (!x.done) + ')"></span><span class="tt" ' + (x.email_id ? 'onclick="openEmail(\'' + js(x.email_id) + '\')" style="cursor:pointer"' : '') + '>' + esc(x.text) + '</span>' + (x.due ? '<span class="due' + (overdue ? ' late' : '') + '">' + new Date(x.due + 'T12:00:00').toLocaleDateString('en-GB', { day:'numeric', month:'short' }) + '</span>' : '') + '</div>';
 }
 function addTask(t, d) { t = String(t || '').trim(); if (!t) return; S.data.tasks = [{ id:0, text:t, due:d || null, done:false }].concat(S.data.tasks || []); render(); api('taskAdd', { text:t, due:d }).then(function () { load('load'); }).catch(fail); }
 function doneTask(id, done) { (S.data.tasks || []).forEach(function (x) { if (x.id === id) x.done = done; }); render(); if (done) toast('Done'); api('taskDone', { id:id, done:done }).catch(fail); }
@@ -2299,17 +2310,17 @@ function waText(t) {
   var s = String(t || '');
   // Straight from WhatsApp: "🎤 Voice note". From the Mac app: "[voice note]". Both read the same here.
   var b = s.match(/^\s*\[([^\]]{1,20})\]\s*([\s\S]*)$/), k = b && WAMEDIA[b[1].toLowerCase()];
-  if (k) return '<span class="wamedia">' + k[0] + ' ' + k[1] + '</span>' + (b[2] && b[2].trim() ? ' ' + linkify(esc(b[2].trim())) : '');
+  if (k) return '<span class="wamedia">' + k[0] + ' ' + k[1] + '</span>' + (b[2] && b[2].trim() ? ' ' + links(b[2].trim()) : '');
   var m = s.match(/^\s*(🎤|🎥|📷|🖼️?|📎|📄|🎵|👤|📍)\s*(Voice note|Video|Photo|Image|Sticker|Document|File|Audio|Contact|Location)(.*)$/i);
-  if (m) return '<span class="wamedia">' + m[1] + ' ' + esc(m[2]) + '</span>' + (m[3] && m[3].trim() ? ' ' + linkify(esc(m[3].trim())) : '');
-  return linkify(t || '');
+  if (m) return '<span class="wamedia">' + m[1] + ' ' + esc(m[2]) + '</span>' + (m[3] && m[3].trim() ? ' ' + links(m[3].trim()) : '');
+  return links(t || '');
 }
 function waView() {
   if (!WA.list && !WA.busy) waLoad();
   var L = WA.list || {}, st = L.status || {}, chats = (L.chats || []).filter(function (c) { return WA.f === 'all' || (WA.f === 'people' ? !c.is_group : WA.f === 'groups' ? c.is_group : c.unread > 0); });
   var list = '<section class="list">' + tabs() + '<div class="listhead"><div style="flex:1;min-width:0"><h1>WhatsApp</h1><div class="sub">' + (st.state === 'open' ? 'Linked from your Mac. Free.' : 'Not linked yet') + '</div></div><button class="iconbtn' + (WA.busy ? ' spin' : '') + '" onclick="waLoad()">' + I.refresh + '</button></div>'
-    + '<div class="filters"><div class="seg">' + [['all','All'],['unread','Unread'],['people','People'],['groups','Groups']].map(function (x) { return '<button class="' + (WA.f === x[0] ? 'on' : '') + '" onclick="WA.f=\'' + x[0] + '\';render()">' + x[1] + '</button>'; }).join('') + '</div></div><div class="rows">'
-    + (!WA.list ? '<div class="skel" style="height:300px;margin:12px"></div>' : chats.length ? chats.map(function (c) { return '<div class="warow' + (WA.chat === c.id ? ' on' : '') + (c.unread ? ' unread' : '') + '" onclick="waOpen(\'' + c.id + '\')">' + (c.unread ? '<button class="wardbtn" title="Mark read, without opening" onclick="event.stopPropagation();waMarkRead(\'' + c.id + '\')">✓</button>' : '') + '<div class="waav' + (c.is_group ? ' grp' : '') + '" style="background:' + hue(c.id) + '">' + esc(initials(c.name || '?')) + '</div><div class="wamid"><div class="watop"><b>' + esc(c.name || '') + '</b><span>' + waWhen(c.last_ts) + '</span></div><div class="wabot"><span>' + (c.last_from_me ? '✓✓ ' : c.is_group && c.last_sender ? esc(c.last_sender) + ': ' : '') + esc(c.last_text || '') + '</span>' + (c.unread ? '<i>' + c.unread + '</i>' : '') + '</div></div></div>'; }).join('') : '<div class="empty">' + (st.state === 'open' ? 'Nothing here yet. New messages show up as they come in.' : '') + '</div>') + '</div></section>';
+    + '<div class="filters"><div class="seg">' + [['all','All'],['unread','Unread'],['people','People'],['groups','Groups']].map(function (x) { return '<button class="' + (WA.f === x[0] ? 'on' : '') + '" onclick="WA.f=\'' + js(x[0]) + '\';render()">' + x[1] + '</button>'; }).join('') + '</div></div><div class="rows">'
+    + (!WA.list ? '<div class="skel" style="height:300px;margin:12px"></div>' : chats.length ? chats.map(function (c) { return '<div class="warow' + (WA.chat === c.id ? ' on' : '') + (c.unread ? ' unread' : '') + '" onclick="waOpen(\'' + js(c.id) + '\')">' + (c.unread ? '<button class="wardbtn" title="Mark read, without opening" onclick="event.stopPropagation();waMarkRead(\'' + js(c.id) + '\')">✓</button>' : '') + '<div class="waav' + (c.is_group ? ' grp' : '') + '" style="background:' + hue(c.id) + '">' + esc(initials(c.name || '?')) + '</div><div class="wamid"><div class="watop"><b>' + esc(c.name || '') + '</b><span>' + waWhen(c.last_ts) + '</span></div><div class="wabot"><span>' + (c.last_from_me ? '✓✓ ' : c.is_group && c.last_sender ? esc(c.last_sender) + ': ' : '') + esc(c.last_text || '') + '</span>' + (c.unread ? '<i>' + c.unread + '</i>' : '') + '</div></div></div>'; }).join('') : '<div class="empty">' + (st.state === 'open' ? 'Nothing here yet. New messages show up as they come in.' : '') + '</div>') + '</div></section>';
   var det = '<section class="detail sldetail' + (S.phoneOpen && WA.chat ? ' open' : '') + '">';
   if (st.state !== 'open') {
     det += '<div class="dbody" style="max-width:520px;margin:6vh auto;text-align:center">' + (st.state === 'qr' && st.qr && Date.now() - Date.parse(st.at) < 60000
@@ -2322,15 +2333,15 @@ function waView() {
   if (!c) {
     var waiting = (L.chats || []).filter(function (x) { return x.unread > 0 && !x.is_group; }).slice(0, 6);
     return list + det + '<div class="waempty"><h2>' + (waiting.length ? waiting.length + ' ' + (waiting.length === 1 ? 'person is' : 'people are') + ' waiting on you' : 'Nobody is waiting on you') + '</h2><div class="l3">' + (waiting.length ? 'Unread chats with people, newest first. Groups are on the left.' : 'Pick any chat on the left.') + '</div>'
-      + waiting.map(function (x) { return '<div class="warow" onclick="waOpen(\'' + x.id + '\')"><div class="waav sm" style="background:' + hue(x.id) + '">' + esc(initials(x.name || '?')) + '</div><div class="wamid"><div class="watop"><b>' + esc(x.name || '') + '</b><span>' + waWhen(x.last_ts) + '</span></div><div class="wabot"><span>' + esc(x.last_text || '') + '</span></div></div></div>'; }).join('') + '</div></section>';
+      + waiting.map(function (x) { return '<div class="warow" onclick="waOpen(\'' + js(x.id) + '\')"><div class="waav sm" style="background:' + hue(x.id) + '">' + esc(initials(x.name || '?')) + '</div><div class="wamid"><div class="watop"><b>' + esc(x.name || '') + '</b><span>' + waWhen(x.last_ts) + '</span></div><div class="wabot"><span>' + esc(x.last_text || '') + '</span></div></div></div>'; }).join('') + '</div></section>';
   }
   var msgs = WA.hist[c.id];
-  det += '<div class="wahead"><button class="iconbtn back" onclick="S.phoneOpen=false;render()">' + I.back + '</button><div class="waav sm' + (c.is_group ? ' grp' : '') + '" style="background:' + hue(c.id) + '">' + esc(initials(c.name || '?')) + '</div><div style="flex:1;min-width:0"><b>' + esc(c.name || '') + '</b><div class="l3">' + (c.is_group ? 'Group' : 'WhatsApp') + '</div></div><button class="btn sm ghost" title="Shows as read on your phone too" onclick="waMarkRead(\'' + c.id + '\')">✓ Mark read</button>' + stickySelect('slack', c.name || 'WhatsApp') + '</div><div class="slmsgs wawall">' + (msgs && msgs.length ? '<div class="l3" style="text-align:center;margin:10px">Messages from ' + esc(new Date(msgs[0].ts).toLocaleDateString('en-GB', { day:'numeric', month:'short' })) + '. Older ones are on your phone.</div>' : '')
+  det += '<div class="wahead"><button class="iconbtn back" onclick="S.phoneOpen=false;render()">' + I.back + '</button><div class="waav sm' + (c.is_group ? ' grp' : '') + '" style="background:' + hue(c.id) + '">' + esc(initials(c.name || '?')) + '</div><div style="flex:1;min-width:0"><b>' + esc(c.name || '') + '</b><div class="l3">' + (c.is_group ? 'Group' : 'WhatsApp') + '</div></div><button class="btn sm ghost" title="Shows as read on your phone too" onclick="waMarkRead(\'' + js(c.id) + '\')">✓ Mark read</button>' + stickySelect('slack', c.name || 'WhatsApp') + '</div><div class="slmsgs wawall">' + (msgs && msgs.length ? '<div class="l3" style="text-align:center;margin:10px">Messages from ' + esc(new Date(msgs[0].ts).toLocaleDateString('en-GB', { day:'numeric', month:'short' })) + '. Older ones are on your phone.</div>' : '')
     + (!msgs ? '<div class="skel" style="height:260px;margin:16px"></div>' : (function () { var day = '', out = ''; var prev = null; msgs.forEach(function (m) { var d = waDay(m.ts); if (d !== day) { day = d; prev = null; out += '<div class="waday"><span>' + d + '</span></div>'; }
         var cont = prev && prev.from_me === m.from_me && prev.sender === m.sender && Date.parse(m.ts) - Date.parse(prev.ts) < 300000; prev = m; var rx = m.reactions && typeof m.reactions === 'object' ? m.reactions : {}, rxs = Object.keys(rx).map(function (k) { return rx[k]; }).filter(Boolean);
-        out += '<div class="wam' + (m.from_me ? ' me' : '') + (cont ? ' cont' : '') + (rxs.length ? ' hasrx' : '') + '" onclick="waReactOpen(event,\'' + esc(m.id || '') + '\')">' + (c.is_group && !m.from_me && !cont ? '<div class="was" style="color:' + hue(m.sender) + '">' + esc(m.sender) + '</div>' : '') + '<button class="warbtn" title="React" onclick="event.stopPropagation();WA.rxFor=WA.rxFor===\'' + esc(m.id || '') + '\'?null:\'' + esc(m.id || '') + '\';render()">☺</button><span class="watx">' + waText(m.text) + '</span><span class="wat">' + hm(m.ts) + (m.from_me ? ' ✓✓' : '') + '</span>'
-          + (rxs.length ? '<span class="warx" title="' + esc(Object.keys(rx).map(function (k) { return k + ' ' + rx[k]; }).join(', ')) + '">' + rxs.join('') + '</span>' : '')
-          + (WA.rxFor === m.id ? '<div class="wapick">' + ['❤️', '👍', '😂', '😮', '😢', '🙏', '🔥'].map(function (e) { return '<button class="' + (rx.You === e ? 'on' : '') + '" onclick="event.stopPropagation();waReact(\'' + esc(m.id) + '\',\'' + e + '\')">' + e + '</button>'; }).join('') + '</div>' : '') + '</div>'; }); return out; })())
+        out += '<div class="wam' + (m.from_me ? ' me' : '') + (cont ? ' cont' : '') + (rxs.length ? ' hasrx' : '') + '" onclick="waReactOpen(event,\'' + js(m.id || '') + '\')">' + (c.is_group && !m.from_me && !cont ? '<div class="was" style="color:' + hue(m.sender) + '">' + esc(m.sender) + '</div>' : '') + '<button class="warbtn" title="React" onclick="event.stopPropagation();WA.rxFor=WA.rxFor===\'' + js(m.id || '') + '\'?null:\'' + js(m.id || '') + '\';render()">☺</button><span class="watx">' + waText(m.text) + '</span><span class="wat">' + hm(m.ts) + (m.from_me ? ' ✓✓' : '') + '</span>'
+          + (rxs.length ? '<span class="warx" title="' + esc(Object.keys(rx).map(function (k) { return k + ' ' + rx[k]; }).join(', ')) + '">' + esc(rxs.join('')) + '</span>' : '')
+          + (WA.rxFor === m.id ? '<div class="wapick">' + ['❤️', '👍', '😂', '😮', '😢', '🙏', '🔥'].map(function (e) { return '<button class="' + (rx.You === e ? 'on' : '') + '" onclick="event.stopPropagation();waReact(\'' + js(m.id) + '\',\'' + js(e) + '\')">' + e + '</button>'; }).join('') + '</div>' : '') + '</div>'; }); return out; })())
     + '</div><div class="wacomp"><textarea id="waText" rows="1" placeholder="Message" onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();waSendIt()}"></textarea><button class="wasend" title="Send (Enter)" onclick="waSendIt()">' + I.send + '</button></div></section>';
   return list + det;
 }
@@ -2440,10 +2451,10 @@ function slackView() {
     var ic = c.kind === 'channel' ? '<span class="slhash">' + (c.priv ? '🔒' : '#') + '</span>' : c.img ? '<img class="slav sm" src="' + esc(c.img) + '">' : '<span class="slav sm" style="background:' + hue(c.name) + '">' + esc(initials(c.name)) + '</span>';
     var n = slackUn(c) || (waiting[c.id] ? 1 : 0), b = slackBadge(c) || (waiting[c.id] && !slackUn(c) ? '1' : '');
     var when = (SL.un[c.id] && SL.un[c.id].ts) || c.ts;
-    return '<div class="slrow' + (SL.ch === c.id ? ' on' : '') + (n ? ' unread' : '') + '" onclick="slackOpen(\'' + c.id + '\')">' + ic + '<div style="min-width:0;flex:1"><div class="t">' + esc(c.name) + '</div><div class="l3">' + esc(mrkdwnPlain((SL.un[c.id] && SL.un[c.id].last) || c.last || '', L.people)) + '</div></div>'
+    return '<div class="slrow' + (SL.ch === c.id ? ' on' : '') + (n ? ' unread' : '') + '" onclick="slackOpen(\'' + js(c.id) + '\')">' + ic + '<div style="min-width:0;flex:1"><div class="t">' + esc(c.name) + '</div><div class="l3">' + esc(mrkdwnPlain((SL.un[c.id] && SL.un[c.id].last) || c.last || '', L.people)) + '</div></div>'
       + (when && when !== '0' ? '<span class="l3">' + ago(new Date(Number(when) * 1000).toISOString()) + '</span>' : '')
       + (b ? '<span class="slbadge">' + b + '</span>' : n ? '<span class="sldot"></span>' : '')
-      + (n ? '<button class="slrdbtn" title="Mark read, without opening" onclick="event.stopPropagation();slackMarkRead(\'' + c.id + '\')">✓</button>' : '') + '</div>';
+      + (n ? '<button class="slrdbtn" title="Mark read, without opening" onclick="event.stopPropagation();slackMarkRead(\'' + js(c.id) + '\')">✓</button>' : '') + '</div>';
   };
   var dms = chans.filter(function (c) { return c.kind !== 'channel'; }), cs = chans.filter(function (c) { return c.kind === 'channel'; });
   var list = '<section class="list">' + tabs() + '<div class="listhead"><div style="flex:1;min-width:0"><h1>Slack</h1><div class="sub">' + esc(L ? L.teamName : 'lazygecko') + ', as you.</div></div><button class="iconbtn' + (SL.busy ? ' spin' : '') + '" onclick="slackChannels(true)" title="Refresh">' + I.refresh + '</button></div><div class="rows">'
@@ -2465,7 +2476,7 @@ function slackPane(ch, thread, g, c, lit) {
   var out = '<section class="detail sldetail' + (S.phoneOpen ? ' open' : '') + '"><div class="dhead slhead"><div style="display:flex;gap:10px;align-items:center"><button class="iconbtn back" onclick="' + (S.view === 'slack' ? 'S.phoneOpen=false;render()' : 'closeG()') + '">' + I.back + '</button>'
     + (hl ? '<h2 style="margin:0;flex:1">' + esc(title) + '</h2><span class="l3">Your reply goes in a thread on the lit-up message</span>' : thread ? '<button class="btn sm ghost" onclick="SL.thread=null;render();slackScroll()">' + I.back + ' ' + esc(title) + '</button><h2 style="margin:0;flex:1">Thread</h2>' : '<h2 style="margin:0;flex:1">' + esc(title) + '</h2>')
     + '<span class="acct" style="--c:#a35bd6">lazygecko Slack</span>'
-    + (S.view === 'slack' && !thread ? '<button class="btn sm ghost" title="Shows as read in Slack too" onclick="slackMarkRead(\'' + ch + '\')">✓ Mark read</button>' : '') + stickySelect('slack', title)
+    + (S.view === 'slack' && !thread ? '<button class="btn sm ghost" title="Shows as read in Slack too" onclick="slackMarkRead(\'' + js(ch) + '\')">✓ Mark read</button>' : '') + stickySelect('slack', title)
     + (g ? '<button class="btn sm" onclick="markRead()">' + I.check + 'Done<kbd>E</kbd></button>' : '') + '</div></div>';
   out += '<div class="slmsgs">';
   if (!h || (!h.messages && !h.error)) out += '<div class="skel" style="height:260px;margin:16px"></div>';
@@ -2478,19 +2489,19 @@ function slackPane(ch, thread, g, c, lit) {
       if (nf && !newDrawn && Number(m.ts) > nf && m.user !== h.me) { newDrawn = true; prev = null; out += '<div class="slnew"><span>New</span></div>'; }
       var same = prev && prev.user === m.user && Number(m.ts) - Number(prev.ts) < 300;
       var av = m.img ? '<img class="slav" src="' + esc(m.img) + '">' : '<span class="slav" style="background:' + hue(m.name) + '">' + esc(initials(m.name)) + '</span>';
-      out += '<div class="slmsg' + (same ? ' cont' : '') + (m.user === h.me ? ' mine' : '') + (hl && m.ts === hl ? ' hl' : '') + '"><button class="slrxbtn" title="React" onclick="SL.rxFor=SL.rxFor===\'' + m.ts + '\'?null:\'' + m.ts + '\';SL.keepScroll=true;render()">☺</button>' + (same ? '<span class="sltime">' + d.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' }) + '</span>' : av)
+      out += '<div class="slmsg' + (same ? ' cont' : '') + (m.user === h.me ? ' mine' : '') + (hl && m.ts === hl ? ' hl' : '') + '"><button class="slrxbtn" title="React" onclick="SL.rxFor=SL.rxFor===\'' + js(m.ts) + '\'?null:\'' + js(m.ts) + '\';SL.keepScroll=true;render()">☺</button>' + (same ? '<span class="sltime">' + d.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' }) + '</span>' : av)
         + '<div class="slbody">' + (same ? '' : '<div class="slwho"><b>' + esc(m.name) + '</b><span class="l3">' + d.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' }) + '</span></div>')
         + '<div class="sltext">' + mrkdwn(m.text, h.names) + (m.edited ? ' <span class="l3">(edited)</span>' : '') + '</div>'
         + (m.files.length ? '<div class="slfiles">' + m.files.map(function (f) { return '<a class="slfile" target="_blank" href="' + esc(safeUrl(f.url)) + '">📎 ' + esc(f.name) + '</a>'; }).join('') + '</div>' : '')
-        + (m.reactions.length || SL.rxFor === m.ts ? '<div class="slreacts">' + m.reactions.map(function (r) { return '<span class="slreact' + (r.me ? ' me' : '') + '" onclick="slackReact(\'' + ch + '\',\'' + m.ts + '\',\'' + esc(r.name) + '\',' + (r.me ? 'true' : 'false') + ')">' + (EMO[r.name] || ':' + esc(r.name) + ':') + ' ' + r.count + '</span>'; }).join('') + '</div>' : '')
-        + (SL.rxFor === m.ts ? '<div class="slpick">' + SLRX.map(function (x) { var mine = m.reactions.filter(function (r) { return r.name === x[0] && r.me; }).length; return '<button class="' + (mine ? 'on' : '') + '" onclick="slackReact(\'' + ch + '\',\'' + m.ts + '\',\'' + x[0] + '\',' + (mine ? 'true' : 'false') + ')">' + x[1] + '</button>'; }).join('') + '</div>' : '')
-        + (!thread && m.replies ? '<button class="slreplies" onclick="SL.ch=\'' + ch + '\';SL.thread=\'' + m.ts + '\';' + (S.view === 'slack' ? '' : 'go(\'slack\');') + 'render();slackScroll()">' + m.replies + ' repl' + (m.replies === 1 ? 'y' : 'ies') + '</button>' : '')
+        + (m.reactions.length || SL.rxFor === m.ts ? '<div class="slreacts">' + m.reactions.map(function (r) { return '<span class="slreact' + (r.me ? ' me' : '') + '" onclick="slackReact(\'' + js(ch) + '\',\'' + js(m.ts) + '\',\'' + js(r.name) + '\',' + (r.me ? 'true' : 'false') + ')">' + (EMO[r.name] || ':' + esc(r.name) + ':') + ' ' + r.count + '</span>'; }).join('') + '</div>' : '')
+        + (SL.rxFor === m.ts ? '<div class="slpick">' + SLRX.map(function (x) { var mine = m.reactions.filter(function (r) { return r.name === x[0] && r.me; }).length; return '<button class="' + (mine ? 'on' : '') + '" onclick="slackReact(\'' + js(ch) + '\',\'' + js(m.ts) + '\',\'' + js(x[0]) + '\',' + (mine ? 'true' : 'false') + ')">' + x[1] + '</button>'; }).join('') + '</div>' : '')
+        + (!thread && m.replies ? '<button class="slreplies" onclick="SL.ch=\'' + js(ch) + '\';SL.thread=\'' + js(m.ts) + '\';' + (S.view === 'slack' ? '' : 'go(\'slack\');') + 'render();slackScroll()">' + m.replies + ' repl' + (m.replies === 1 ? 'y' : 'ies') + '</button>' : '')
         + '</div></div>';
       prev = m;
     });
     if (!h.messages.length) out += '<div class="empty">No messages yet.</div>';
   }
-  out += '</div><form class="slcompose" onsubmit="event.preventDefault();slackSend(\'' + ch + '\',\'' + (thread || '') + '\')"><textarea id="slbox" rows="1" placeholder="Message ' + esc(thread ? 'thread' : title) + '" onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();slackSend(\'' + ch + '\',\'' + (thread || '') + '\')}" oninput="SL.draft=SL.draft||{};SL.draft[\'' + k + '\']=this.value;this.style.height=\'auto\';this.style.height=Math.min(this.scrollHeight,180)+\'px\'">' + esc(SL.draft && SL.draft[k] || '') + '</textarea><button class="btn pri sm"' + (SL.sending ? ' disabled' : '') + '>' + I.send + 'Send</button></form>';
+  out += '</div><form class="slcompose" onsubmit="event.preventDefault();slackSend(\'' + js(ch) + '\',\'' + (thread || '') + '\')"><textarea id="slbox" rows="1" placeholder="Message ' + esc(thread ? 'thread' : title) + '" onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();slackSend(\'' + js(ch) + '\',\'' + (thread || '') + '\')}" oninput="SL.draft=SL.draft||{};SL.draft[\'' + js(k) + '\']=this.value;this.style.height=\'auto\';this.style.height=Math.min(this.scrollHeight,180)+\'px\'">' + esc(SL.draft && SL.draft[k] || '') + '</textarea><button class="btn pri sm"' + (SL.sending ? ' disabled' : '') + '>' + I.send + 'Send</button></form>';
   return out + '</section>';
 }
 function slackSend(ch, thread) {
@@ -2548,8 +2559,8 @@ function folderView() {
   var box = S.view.replace(/^box:/, ''), acct = FD.acct, k = box + ':' + acct, items = FD.data[k];
   if (!items && !FD.busy[k]) folderLoad(box, acct);
   var accts = Object.keys(ACCOUNTS).filter(function (a) { return a !== 'slack'; });
-  var list = '<section class="list">' + tabs() + '<div class="listhead"><div style="flex:1;min-width:0"><h1>' + (BOXES[box] || esc(labelName(acct, box.slice(6)))) + '</h1><div class="sub">' + (/^label:/.test(box) ? 'Gmail label in ' + ACCOUNTS[acct].label + ', newest first.' : box === 'trash' ? 'Binned emails. Restore puts one back.' : box === 'drafts' ? 'Saved drafts, newest first.' : 'What you sent, newest first.') + '</div></div><button class="iconbtn' + (FD.busy[k] ? ' spin' : '') + '" onclick="folderLoad(\'' + box + '\',FD.acct,true)" title="Refresh">' + I.refresh + '</button></div>'
-    + (/^label:/.test(box) ? '<div class="rows">' : '<div class="filters"><div class="chips">' + accts.map(function (a) { return '<button class="fchip' + (acct === a ? ' on' : '') + '" onclick="FD.acct=\'' + a + '\';FD.open=null;render()">' + ACCOUNTS[a].label + '</button>'; }).join('') + '</div></div><div class="rows">');
+  var list = '<section class="list">' + tabs() + '<div class="listhead"><div style="flex:1;min-width:0"><h1>' + (BOXES[box] || esc(labelName(acct, box.slice(6)))) + '</h1><div class="sub">' + (/^label:/.test(box) ? 'Gmail label in ' + ACCOUNTS[acct].label + ', newest first.' : box === 'trash' ? 'Binned emails. Restore puts one back.' : box === 'drafts' ? 'Saved drafts, newest first.' : 'What you sent, newest first.') + '</div></div><button class="iconbtn' + (FD.busy[k] ? ' spin' : '') + '" onclick="folderLoad(\'' + js(box) + '\',FD.acct,true)" title="Refresh">' + I.refresh + '</button></div>'
+    + (/^label:/.test(box) ? '<div class="rows">' : '<div class="filters"><div class="chips">' + accts.map(function (a) { return '<button class="fchip' + (acct === a ? ' on' : '') + '" onclick="FD.acct=\'' + js(a) + '\';FD.open=null;render()">' + ACCOUNTS[a].label + '</button>'; }).join('') + '</div></div><div class="rows">');
   if (!items || FD.busy[k] && !items.length) list += '<div class="skel"></div>'.repeat(8);
   else if (items.error) list += '<div class="empty">' + esc(items.error) + '</div>';
   else if (!items.length) list += '<div class="empty">Nothing here.</div>';
@@ -2563,7 +2574,7 @@ function folderView() {
   if (!x) det += '<div class="placeholder"><div>Pick an email</div></div>';
   else {
     det += '<div class="dhead"><div style="display:flex;gap:10px;align-items:center"><button class="iconbtn back" onclick="S.phoneOpen=false;FD.open=null;render()">' + I.back + '</button><h2 style="margin:0;flex:1">' + esc(x.subject) + '</h2></div><div style="margin-top:6px">' + acctTag(acct) + '</div>'
-      + '<div class="bar" style="padding-left:0;padding-right:0">' + (box === 'trash' ? '<button class="btn pri" onclick="restoreMail(\'' + esc(x.id) + '\')">Restore</button>' : '') + '<a class="btn ghost" target="_blank" href="' + esc(gmailHref(x.url)) + '">' + I.inbox + 'Open in Gmail</a></div></div>'
+      + '<div class="bar" style="padding-left:0;padding-right:0">' + (box === 'trash' ? '<button class="btn pri" onclick="restoreMail(\'' + js(x.id) + '\')">Restore</button>' : '') + '<a class="btn ghost" target="_blank" href="' + esc(gmailHref(x.url)) + '">' + I.inbox + 'Open in Gmail</a></div></div>'
       + '<div class="dbody">' + messages(x.id, { snippet:x.snippet }) + '</div>';
   }
   return list + det + '</section>';
@@ -2588,7 +2599,7 @@ function personView() {
   if (p.error) return h + '<div class="empty"><b>Could not load</b>' + esc(p.error) + '</div></main>';
   var accts = {}; p.history.forEach(function (x) { accts[x.acct] = 1; });
   h += '<div class="phead"><span class="pav" style="background:' + hue(em) + '">' + esc(initials(p.name)) + '</span><div style="flex:1;min-width:0"><h1 class="hello" style="font-size:26px">' + esc(p.name) + '</h1><div class="l3">' + esc(em) + ' · ' + Object.keys(accts).map(function (a) { return acctTag(a); }).join(' ') + (p.slack ? ' ' + '<span class="acct" style="--c:#a35bd6">on lazygecko Slack</span>' : '') + '</div></div>'
-    + '<button class="btn sm ghost" onclick="personLoad(\'' + esc(em) + '\',true)"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Updating…' : 'Refresh') + '</button></div>';
+    + '<button class="btn sm ghost" onclick="personLoad(\'' + js(em) + '\',true)"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Updating…' : 'Refresh') + '</button></div>';
   var lbn = p.lb || lbNote(p.email, p.name);
   if (lbn) h += '<div class="sumcard" style="margin:0 0 16px"><div class="sumtop">' + I.spark + '<b style="flex:1">From Littlebird (calls, messages, outside email)</b><span class="l3">' + ago(lbn.at) + ' ago</span></div><div style="line-height:1.5">' + esc(lbn.note) + '</div></div>';
   if (p.note) h += '<div class="sumcard" style="margin:0 0 16px"><div class="sumtop">' + I.spark + '<b style="flex:1">' + esc(p.note.who) + '</b></div>'
@@ -2596,14 +2607,14 @@ function personView() {
     + (p.note.tone ? '<div class="l3" style="margin-top:6px">How you write to them: ' + esc(p.note.tone) + '</div>' : '') + '</div>';
   h += '<div class="hgrid" style="grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)"><div class="hcol">';
   h += '<div class="box"><h3>' + I.inbox + 'On your list now<span class="badge">' + p.open.length + '</span></h3>' + (p.open.length ? p.open.map(function (e) {
-    var pl = pileOf(e.category || 'new'); return '<div class="mini" onclick="openEmail(\'' + esc(e.id) + '\')"><span class="dot" style="background:' + pl.color + ';margin-top:6px"></span><div style="min-width:0"><div class="t">' + esc(e.subject) + '</div><div class="l3">' + pl.title + (e.why ? ' · ' + esc(e.why) : '') + '</div></div><div class="s">' + ago(e.received_at) + '</div></div>'; }).join('') : '<div class="empty" style="padding:16px">Nothing open with them.</div>') + '</div>';
-  if (p.wa) h += '<div class="box"><h3>' + I.wa + 'WhatsApp<span style="flex:1"></span><button class="btn sm ghost" onclick="S.view=\'whatsapp\';waOpen(\'' + esc(p.wa.chat) + '\')">Open chat</button></h3>' + (p.wa.messages || []).map(function (m) { return '<div class="mini"><div style="min-width:0"><div class="l3">' + (m.from_me ? 'You' : esc(p.wa.name)) + ' · ' + ago(m.ts) + ' ago</div><div class="t" style="font-weight:400">' + esc(String(m.text).slice(0, 160)) + '</div></div></div>'; }).join('') + '</div>';
-  if (p.slack) h += '<div class="box"><h3>' + I.slack + 'Slack</h3><div class="mini" onclick="slackDm(\'' + esc(p.slack.id) + '\')"><div style="min-width:0"><div class="t">Message ' + esc(p.slack.name) + ' on lazygecko</div><div class="l3">Opens your DM with them</div></div></div></div>';
+    var pl = pileOf(e.category || 'new'); return '<div class="mini" onclick="openEmail(\'' + js(e.id) + '\')"><span class="dot" style="background:' + pl.color + ';margin-top:6px"></span><div style="min-width:0"><div class="t">' + esc(e.subject) + '</div><div class="l3">' + pl.title + (e.why ? ' · ' + esc(e.why) : '') + '</div></div><div class="s">' + ago(e.received_at) + '</div></div>'; }).join('') : '<div class="empty" style="padding:16px">Nothing open with them.</div>') + '</div>';
+  if (p.wa) h += '<div class="box"><h3>' + I.wa + 'WhatsApp<span style="flex:1"></span><button class="btn sm ghost" onclick="S.view=\'whatsapp\';waOpen(\'' + js(p.wa.chat) + '\')">Open chat</button></h3>' + (p.wa.messages || []).map(function (m) { return '<div class="mini"><div style="min-width:0"><div class="l3">' + (m.from_me ? 'You' : esc(p.wa.name)) + ' · ' + ago(m.ts) + ' ago</div><div class="t" style="font-weight:400">' + esc(String(m.text).slice(0, 160)) + '</div></div></div>'; }).join('') + '</div>';
+  if (p.slack) h += '<div class="box"><h3>' + I.slack + 'Slack</h3><div class="mini" onclick="slackDm(\'' + js(p.slack.id) + '\')"><div style="min-width:0"><div class="t">Message ' + esc(p.slack.name) + ' on lazygecko</div><div class="l3">Opens your DM with them</div></div></div></div>';
   var hb = p.habit, rule = p.rule;
   h += '<div class="box"><h3>' + I.check + 'What you do with their emails</h3><div class="l3" style="line-height:1.7">' + (hb ? [hb.reply ? 'replied ' + hb.reply + '×' : '', hb.read ? 'marked ' + hb.read + ' read' : '', hb.bin ? 'binned ' + hb.bin : '', Object.keys(hb.chat || {}).length ? 'sent to ' + Object.keys(hb.chat).join(', ') : ''].filter(Boolean).join(' · ') || 'Nothing yet.' : 'Nothing yet.') + '</div>'
-    + '<div style="margin-top:8px">' + (rule ? 'Always <b>' + pileOf(rule).title + '</b> <button class="btn sm ghost" onclick="setRule(\'' + esc(em) + '\',\'\');PP.data[\'' + esc(em) + '\'].rule=\'\';render()">Undo</button>' : '<select class="sel sm" onchange="if(this.value){setRule(\'' + esc(em) + '\',this.value);PP.data[\'' + esc(em) + '\'].rule=this.value;render()}"><option value="">Always put their emails in…</option>' + ['reply', 'learn', 'noise', 'fix'].map(function (x) { return '<option value="' + x + '">' + pileOf(x).title + '</option>'; }).join('') + '</select>') + '</div></div>';
+    + '<div style="margin-top:8px">' + (rule ? 'Always <b>' + pileOf(rule).title + '</b> <button class="btn sm ghost" onclick="setRule(\'' + js(em) + '\',\'\');PP.data[\'' + js(em) + '\'].rule=\'\';render()">Undo</button>' : '<select class="sel sm" onchange="if(this.value){setRule(\'' + js(em) + '\',this.value);PP.data[\'' + js(em) + '\'].rule=this.value;render()}"><option value="">Always put their emails in…</option>' + ['reply', 'learn', 'noise', 'fix'].map(function (x) { return '<option value="' + x + '">' + pileOf(x).title + '</option>'; }).join('') + '</select>') + '</div></div>';
   h += '</div><div class="hcol"><div class="box" style="max-height:none"><h3>' + I.cal + 'History<span class="badge">' + p.history.length + '</span><span class="l3" style="font-weight:400;margin-left:6px">every inbox, newest first</span></h3>'
-    + (p.history.length ? p.history.map(function (x) { return '<div class="hist" onclick="personThread(\'' + esc(x.id) + '\')"><div class="hd">' + new Date(x.at).toLocaleDateString('en-GB', { day:'numeric', month:'short', year: new Date(x.at).getFullYear() === new Date().getFullYear() ? undefined : '2-digit' }) + '</div><div style="min-width:0;flex:1"><div class="t">' + esc(x.subject) + (x.n > 1 ? ' <span class="l3">(' + x.n + ')</span>' : '') + '</div><div class="l3">' + acctTag(x.acct) + ' ' + (x.mineLast ? '<b>You:</b> ' : '') + esc(x.snippet) + '</div></div><a class="iconbtn" title="Open in Gmail" target="_blank" href="' + esc(gmailHref(x.url)) + '" onclick="event.stopPropagation()">' + I.gmail + '</a></div>'
+    + (p.history.length ? p.history.map(function (x) { return '<div class="hist" onclick="personThread(\'' + js(x.id) + '\')"><div class="hd">' + new Date(x.at).toLocaleDateString('en-GB', { day:'numeric', month:'short', year: new Date(x.at).getFullYear() === new Date().getFullYear() ? undefined : '2-digit' }) + '</div><div style="min-width:0;flex:1"><div class="t">' + esc(x.subject) + (x.n > 1 ? ' <span class="l3">(' + x.n + ')</span>' : '') + '</div><div class="l3">' + acctTag(x.acct) + ' ' + (x.mineLast ? '<b>You:</b> ' : '') + esc(x.snippet) + '</div></div><a class="iconbtn" title="Open in Gmail" target="_blank" href="' + esc(gmailHref(x.url)) + '" onclick="event.stopPropagation()">' + I.gmail + '</a></div>'
       + (S.personOpen === x.id ? '<div class="histbody">' + messages(x.id, { snippet:x.snippet }) + '</div>' : ''); }).join('') : '<div class="empty" style="padding:16px">No emails with them.</div>') + '</div></div></div></main>';
   return h;
 }
@@ -2623,21 +2634,21 @@ function trello() {
     return '<main class="tboard"><div class="empty">Loading your boards…</div></main>'; }
   var b = TL.board, bg = b && b.bg ? (b.bg.image ? 'url(' + b.bg.image + ') center/cover' : b.bg.color) : '#0079BF';
   var h = '<main class="tboard" style="background:linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.35)),' + bg + '">'
-    + '<div class="tbar">' + TL.boards.map(function (x) { return '<button class="tchip' + (b && x.id === b.id ? ' on' : '') + '" onclick="openBoard(\'' + x.id + '\')"><span class="tthumb" style="background:' + (x.bg.thumb ? 'url(' + x.bg.thumb + ') center/cover' : x.bg.color) + '"></span>' + esc(x.name.trim()) + '</button>'; }).join('') + '</div>';
+    + '<div class="tbar">' + TL.boards.map(function (x) { return '<button class="tchip' + (b && x.id === b.id ? ' on' : '') + '" onclick="openBoard(\'' + js(x.id) + '\')"><span class="tthumb" style="background:' + (x.bg.thumb ? 'url(' + x.bg.thumb + ') center/cover' : x.bg.color) + '"></span>' + esc(x.name.trim()) + '</button>'; }).join('') + '</div>';
   if (!b || TL.loadingBoard) return h + '<div class="empty" style="color:#fff">Loading…</div></main>';
-  h += '<div class="thead"><h2>' + esc(b.name) + '</h2><a class="btn sm" target="_blank" href="' + esc(safeUrl(b.url)) + '">Open in Trello</a><button class="btn sm" onclick="openBoard(\'' + b.id + '\')">' + I.refresh + '</button></div><div class="tlists">';
+  h += '<div class="thead"><h2>' + esc(b.name) + '</h2><a class="btn sm" target="_blank" href="' + esc(safeUrl(b.url)) + '">Open in Trello</a><button class="btn sm" onclick="openBoard(\'' + js(b.id) + '\')">' + I.refresh + '</button></div><div class="tlists">';
   b.lists.forEach(function (l) {
-    h += '<div class="tlist" ondragover="event.preventDefault();this.classList.add(\'over\')" ondragleave="this.classList.remove(\'over\')" ondrop="dropCard(event,\'' + l.id + '\')"><div class="tlh">' + esc(l.name) + '<span>' + l.cards.length + '</span></div>' + (l.cards.length ? '<div class="tlact"><button onclick="tlCopy(\'' + l.id + '\',false)" title="Copy every card in this list, to paste into Claude">Copy all</button><button onclick="tlCopy(\'' + l.id + '\',true)" title="Copy every card, with its pictures saved to your Mac">Copy + pictures</button><button class="tlarch" onclick="tlArchive(\'' + l.id + '\')" title="Archive every card in this list (Cmd+Z brings them back)">Archive all</button></div>' : '') + '<div class="tcards">';
+    h += '<div class="tlist" ondragover="event.preventDefault();this.classList.add(\'over\')" ondragleave="this.classList.remove(\'over\')" ondrop="dropCard(event,\'' + js(l.id) + '\')"><div class="tlh">' + esc(l.name) + '<span>' + l.cards.length + '</span></div>' + (l.cards.length ? '<div class="tlact"><button onclick="tlCopy(\'' + js(l.id) + '\',false)" title="Copy every card in this list, to paste into Claude">Copy all</button><button onclick="tlCopy(\'' + js(l.id) + '\',true)" title="Copy every card, with its pictures saved to your Mac">Copy + pictures</button><button class="tlarch" onclick="tlArchive(\'' + js(l.id) + '\')" title="Archive every card in this list (Cmd+Z brings them back)">Archive all</button></div>' : '') + '<div class="tcards">';
     l.cards.forEach(function (c) {
       var due = c.due ? new Date(c.due) : null, late = due && !c.done && due < new Date();
-      h += '<div class="tcard" draggable="true" ondragstart="event.dataTransfer.setData(\'text\',\'' + c.id + '\')" onclick="window.open(\'' + esc(c.url) + '\',\'_blank\')">'
+      h += '<div class="tcard" draggable="true" ondragstart="event.dataTransfer.setData(\'text\',\'' + js(c.id) + '\')" onclick="window.open(\'' + js(safeUrl(c.url)) + '\',\'_blank\')">'
         + (c.cover ? '<div class="tcover" style="background:' + (LABEL_COL[c.cover] || c.cover) + '"></div>' : '')
         + (c.labels.length ? '<div class="tlabels">' + c.labels.map(function (x) { return '<span style="background:' + (LABEL_COL[x.color] || '#8c9bab') + '">' + esc(x.name || '') + '</span>'; }).join('') + '</div>' : '')
         + '<div class="tname" title="' + esc(c.name) + '">' + cardName(c.name) + '</div>'
         + ((due || c.comments || c.checks || c.attach || c.desc) ? '<div class="tbadges">' + (due ? '<span class="' + (c.done ? 'tdone' : late ? 'tlate' : '') + '">🕒 ' + due.toLocaleDateString('en-GB', { day:'numeric', month:'short' }) + '</span>' : '') + (c.desc ? '<span>≡</span>' : '') + (c.comments ? '<span>💬 ' + c.comments + '</span>' : '') + (c.attach ? '<span>📎 ' + c.attach + '</span>' : '') + (c.checks ? '<span>☑ ' + c.checks + '</span>' : '') + '</div>' : '')
         + '</div>';
     });
-    h += '</div><form class="tadd" onsubmit="event.preventDefault();addCard(\'' + l.id + '\',this.n.value);this.reset()"><input name="n" placeholder="+ Add a card"></form></div>';
+    h += '</div><form class="tadd" onsubmit="event.preventDefault();addCard(\'' + js(l.id) + '\',this.n.value);this.reset()"><input name="n" placeholder="+ Add a card"></form></div>';
   });
   return h + '</div></main>';
 }
@@ -2707,7 +2718,7 @@ function macSynced() { return S.data.macLast && S.data.macLast.at ? 'From your M
 function notesBox() {
   var n = S.data.notes || []; if (!n.length) return '';
   return '<div class="box"><h3>' + I.note + 'Notes<span style="flex:1"></span><button class="btn sm ghost" onclick="go(\'notes\')">All notes</button></h3><div class="bsub">' + macSynced() + '</div>'
-    + n.slice(0, 6).map(function (x) { return '<div class="note" onclick="openNote(\'' + esc(x.id) + '\')"><div class="t">' + esc(x.title) + '<span class="l3"> · ' + (x.modified_at ? ago(x.modified_at) + ' ago' : '') + '</span></div><div class="l3">' + esc(noteLines(x).slice(0, 3).join(' · ').slice(0, 120)) + '</div></div>'; }).join('') + '</div>';
+    + n.slice(0, 6).map(function (x) { return '<div class="note" onclick="openNote(\'' + js(x.id) + '\')"><div class="t">' + esc(x.title) + '<span class="l3"> · ' + (x.modified_at ? ago(x.modified_at) + ' ago' : '') + '</span></div><div class="l3">' + esc(noteLines(x).slice(0, 3).join(' · ').slice(0, 120)) + '</div></div>'; }).join('') + '</div>';
 }
 // A note split into its lines, first line (the title) left out.
 function noteLines(x) {
@@ -2781,7 +2792,7 @@ function notesView() {
     + '<div class="filters"><button class="btn sm" onclick="noteSortOpen()">Sort notes</button></div>'
     + '<div class="filters"><div class="search">' + I.search + '<input id="nq" placeholder="Search all your notes" value="' + esc(S.noteQ || '') + '"></div></div><div class="rows">'
     + (S.noteQ && !n.length ? '<div class="empty">' + (S.noteBusy ? 'Searching…' : 'No note has that.') + '</div>' : '')
-    + n.map(function (x) { return '<div class="row nrow' + (cur && cur.id === x.id ? ' on' : '') + '" onclick="openNote(\'' + esc(x.id) + '\')"><div style="min-width:0;flex:1"><div class="t">' + esc(x.title) + '</div><div class="l3">' + esc(x.list || '') + (x.modified_at ? ' · ' + ago(x.modified_at) + ' ago' : '') + '</div><div class="l3">' + esc(noteLines(x).slice(0, 2).join(' · ').slice(0, 90)) + '</div></div></div>'; }).join('') + '</div></section>';
+    + n.map(function (x) { return '<div class="row nrow' + (cur && cur.id === x.id ? ' on' : '') + '" onclick="openNote(\'' + js(x.id) + '\')"><div style="min-width:0;flex:1"><div class="t">' + esc(x.title) + '</div><div class="l3">' + esc(x.list || '') + (x.modified_at ? ' · ' + ago(x.modified_at) + ' ago' : '') + '</div><div class="l3">' + esc(noteLines(x).slice(0, 2).join(' · ').slice(0, 90)) + '</div></div></div>'; }).join('') + '</div></section>';
   var det = '<section class="detail' + (S.phoneOpen && (cur || S.noteNew) ? ' open' : '') + '">';
   if (S.noteNew) {
     det += '<div class="dhead"><div style="display:flex;gap:10px;align-items:center"><button class="iconbtn back" onclick="S.noteNew=false;S.phoneOpen=false;render()">' + I.back + '</button><h2 style="margin:0;flex:1">New note</h2></div></div>'
@@ -2789,7 +2800,7 @@ function notesView() {
   } else if (!cur) det += '<div class="empty">Pick a note.</div>';
   else {
     det += '<div class="dhead"><div style="display:flex;gap:10px;align-items:center"><button class="iconbtn back" onclick="noteFlush();S.phoneOpen=false;S.noteId=null;render()">' + I.back + '</button><h2 style="margin:0;flex:1">' + esc(cur.title) + '</h2></div><div class="l3">' + esc(cur.list || '') + (cur.modified_at ? ' · edited ' + ago(cur.modified_at) + ' ago' : '') + ' · ' + macStatus() + '</div>'
-      + '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn ghost" onclick="noteCopy(\'' + esc(cur.id) + '\')">' + I.copy + 'Copy</button><button class="btn ghost" onclick="openOnMac(\'' + esc(cur.id) + '\')">Open in Notes</button><button class="btn ghost" onclick="delNote(\'' + esc(cur.id) + '\')">Delete</button>' + stickySelect('note', cur.id) + '</div></div>'
+      + '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn ghost" onclick="noteCopy(\'' + js(cur.id) + '\')">' + I.copy + 'Copy</button><button class="btn ghost" onclick="openOnMac(\'' + js(cur.id) + '\')">Open in Notes</button><button class="btn ghost" onclick="delNote(\'' + js(cur.id) + '\')">Delete</button>' + stickySelect('note', cur.id) + '</div></div>'
       + '<div class="dbody">' + noteEditor(cur) + '</div>';
   }
   return list + det + '</section>';
@@ -2869,7 +2880,7 @@ function noteSortView() {
   if (!n) return h + '<div class="sortempty"><div style="font-size:54px">🎉</div><h2>All notes sorted</h2><p class="l3">SONGS, Me and Reference are left as they are.</p><button class="btn pri" onclick="go(\'notes\')">Back to Notes</button></div></main>';
   var body = noteLines(n).join('\n');
   h += '<div class="sortcard" style="cursor:default"><div class="nsmeta">' + (NS.i + 1) + ' of ' + NS.deck.length + ' · ' + esc(n.list || 'Notes') + (n.modified_at ? ' · ' + ago(n.modified_at) + ' ago' : '') + '</div>'
-    + '<h2 class="sortsubj">' + esc(n.title || '(no title)') + '</h2><div class="sortbody">' + linkify(esc(body)) + '</div></div>'
+    + '<h2 class="sortsubj">' + esc(n.title || '(no title)') + '</h2><div class="sortbody">' + links(body) + '</div></div>'
     + '<div class="nsbtns"><button onclick="nsAct(\'todo\')">To do</button><button onclick="nsAct(\'lyrics\')">Lyrics → SONGS</button><button class="bin" onclick="nsAct(\'bin\')">Bin</button>'
     + '<button onclick="nsAct(\'keep\')">Keep</button><button onclick="nsAct(\'skip\')">Skip</button><button onclick="nsUndo()">Undo</button>'
     + '<select onchange="var v=this.value;this.value=\'\';nsAct(\'claude\',v)"><option value="">For Claude: pick a sticky note…</option>' + stickies().map(function (x) { return '<option value="' + x.id + '">' + esc(x.name) + '</option>'; }).join('') + '</select></div>'
@@ -2899,7 +2910,7 @@ function macWatch(label) {
   };
   step(0);
 }
-function linkify(h) { return h.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" onclick="event.stopPropagation()">$1</a>'); }
+function links(t) { return esc(t).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener" onclick="event.stopPropagation()">$1</a>'); }
 function load_(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
 // Delete goes to Recently Deleted in Apple Notes (back for 30 days), same on his phone.
 function delNote(id, quick) {
@@ -2916,7 +2927,7 @@ function stickyTotal() { return stickies().reduce(function (a, x) { return a + x
 function stickyFor(name) { var l = stickies(), k = String(name || '').toLowerCase(); return l.filter(function (x) { return x.name.toLowerCase() === k; })[0] || l.filter(function (x) { return x.name === 'General TO DOs'; })[0] || l[0] || { name:'General TO DOs' }; }
 function stickySelect(kind, arg) {
   if (!stickies().length) return '';
-  return '<select class="sel" title="Add to a sticky note, to paste into Claude later in one go" onchange="stickyPick(this,\'' + kind + '\',\'' + esc(String(arg).replace(/'/g, '')) + '\')"><option value="">' + '📌 Sticky…</option>'
+  return '<select class="sel" title="Add to a sticky note, to paste into Claude later in one go" onchange="stickyPick(this,\'' + js(kind) + '\',\'' + js(String(arg).replace(/'/g, '')) + '\')"><option value="">' + '📌 Sticky…</option>'
     + stickies().map(function (x) { return '<option value="' + x.id + '">' + esc(x.name) + (x.items.length ? ' (' + x.items.length + ')' : '') + '</option>'; }).join('') + '<option value="new">+ New sticky…</option></select>';
 }
 function stickyPick(sel, kind, arg) {
@@ -3033,7 +3044,7 @@ function wtDone(id) {
 }
 function waTaskRow(w) {
   var rest = w.kind === 'self' ? 'note to yourself, ' + ago(w.ts) + ' ago' : w.kind === 'waiting' ? 'you asked ' + (w.chat || 'them') + ' ' + ago(w.ts) + ' ago, no reply yet' : 'you said to ' + (w.chat || 'someone') + ', ' + ago(w.ts) + ' ago';
-  return '<div class="task"><span class="ck" title="Done" onclick="wtDone(\'' + esc(w.id) + '\')"></span><span class="tt" style="cursor:pointer;min-width:0" title="Open the chat" onclick="go(\'whatsapp\');waOpen(\'' + esc(w.chat_id) + '\')"><span class="tvt">' + esc(w.task) + '</span>' + srcLines('wa', rest, w.text) + '</span></div>';
+  return '<div class="task"><span class="ck" title="Done" onclick="wtDone(\'' + js(w.id) + '\')"></span><span class="tt" style="cursor:pointer;min-width:0" title="Open the chat" onclick="go(\'whatsapp\');waOpen(\'' + js(w.chat_id) + '\')"><span class="tvt">' + esc(w.task) + '</span>' + srcLines('wa', rest, w.text) + '</span></div>';
 }
 function newestRows() { return allTaskRows().sort(function (a, b) { return a.t < b.t ? 1 : a.t > b.t ? -1 : 0; }); }
 function priorityRows() {
@@ -3042,7 +3053,7 @@ function priorityRows() {
   var seen = {}; return (TP.data.items || []).map(function (x) { var r = by[x.key]; if (!r || seen[r.key + (r.ids || []).join()]) return null; seen[r.key + (r.ids || []).join()] = 1; return '<div class="prw">' + r.h + '<div class="prwhy"><b>Why now:</b> ' + esc(x.why || '') + '</div></div>'; }).filter(Boolean);
 }
 function sortSeg() {
-  var b = function (v, l) { return '<button class="' + (TV.sort === v ? 'on' : '') + '" onclick="tvSort(\'' + v + '\')">' + l + '</button>'; };
+  var b = function (v, l) { return '<button class="' + (TV.sort === v ? 'on' : '') + '" onclick="tvSort(\'' + js(v) + '\')">' + l + '</button>'; };
   return '<span class="seg">' + b('priority', 'Priority') + b('date', 'By date') + b('newest', 'Newest') + '</span>';
 }
 function priorityNote() { return TP.data ? '<div class="l3" style="margin:6px 0">Ranked by AI from your calendar, dates and who is waiting, ' + (TP.data.at ? ago(TP.data.at) + ' ago' : '') + '. <button class="btn sm ghost" onclick="tpLoad(true)">' + (TP.busy ? 'Ranking…' : 'Rank again') + '</button></div>' : ''; }
@@ -3105,7 +3116,7 @@ function remDue(id, v) {
 }
 function dueSelect(x) {
   var wk = ((6 - dayAdd(0).getDay()) + 7) % 7 || 7, nw = ((8 - dayAdd(0).getDay()) % 7) || 7, late = x.due && ymd(new Date(x.due)) < ymd(dayAdd(0));
-  return '<select class="duesel' + (late ? ' late' : '') + (x.due ? '' : ' none') + '" onclick="event.stopPropagation()" onchange="remDue(\'' + esc(x.id) + '\',this.value)">'
+  return '<select class="duesel' + (late ? ' late' : '') + (x.due ? '' : ' none') + '" onclick="event.stopPropagation()" onchange="remDue(\'' + js(x.id) + '\',this.value)">'
     + '<option value="">' + esc(x.due ? dayLabel(x.due) : 'Add date') + '</option><option value="0">Today</option><option value="1">Tomorrow</option><option value="' + wk + '">Weekend</option><option value="' + nw + '">Next week</option><option value="pick">Pick a day…</option>' + (x.due ? '<option value="none">No date</option>' : '') + '</select>';
 }
 // Source under each task (Owen 17 Nov: "I'd like to see the source", then "make that clearer"): coloured app name,
@@ -3117,7 +3128,7 @@ function srcLines(kind, rest, quote) {
 function whenAdded(t) { return Date.now() - Date.parse(t) < 6 * 864e5 ? ago(t) + ' ago' : new Date(t).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' }); }
 function remRow(x) {
   var rest = 'in your ' + (x.list || 'Reminders') + ' list' + (x.made ? ', added ' + whenAdded(x.made) : '');
-  return '<div class="task"><span class="ck" title="Done" onclick="doneRem(\'' + esc(x.id) + '\')"></span><span class="tt" title="Tap to rename" style="cursor:text;min-width:0" onclick="renameRem(\'' + esc(x.id) + '\')"><span class="tvt">' + esc(x.title) + '</span>' + srcLines('rem', rest, x.body ? String(x.body).split('\n')[0] : '') + '</span>' + dueSelect(x) + '</div>';
+  return '<div class="task"><span class="ck" title="Done" onclick="doneRem(\'' + js(x.id) + '\')"></span><span class="tt" title="Tap to rename" style="cursor:text;min-width:0" onclick="renameRem(\'' + js(x.id) + '\')"><span class="tvt">' + esc(x.title) + '</span>' + srcLines('rem', rest, x.body ? String(x.body).split('\n')[0] : '') + '</span>' + dueSelect(x) + '</div>';
 }
 // A note that is a task: Done bins it (Recently Deleted, 30 days), Reminder turns it into one and bins the note. Both wait 5s for Undo.
 function tvNoteAct(id, kind) {
@@ -3131,7 +3142,7 @@ function tvNoteAct(id, kind) {
   render(); toast(kind === 'rem' ? 'Now a reminder, note binned. Undo for 5 seconds.' : 'Done, note binned (back for 30 days in Notes). Undo for 5 seconds.');
 }
 function noteTaskRow(n) { var more = noteLines(n);
-  return '<div class="task tvnote"><span class="ck" title="Done, bin the note" onclick="tvNoteAct(\'' + esc(n.id) + '\',\'done\')"></span><span class="tt" onclick="openNote(\'' + esc(n.id) + '\')" style="cursor:pointer;min-width:0"><span class="tvt">' + esc(n.title || '(no title)') + '</span>' + srcLines('note', 'in Apple Notes, edited ' + (n.modified_at ? whenAdded(n.modified_at) : ''), more.slice(0, 3).join(' · ')) + '</span><button class="btn sm ghost" title="Make it a reminder, bin the note" onclick="tvNoteAct(\'' + esc(n.id) + '\',\'rem\')">Reminder</button></div>';
+  return '<div class="task tvnote"><span class="ck" title="Done, bin the note" onclick="tvNoteAct(\'' + js(n.id) + '\',\'done\')"></span><span class="tt" onclick="openNote(\'' + js(n.id) + '\')" style="cursor:pointer;min-width:0"><span class="tvt">' + esc(n.title || '(no title)') + '</span>' + srcLines('note', 'in Apple Notes, edited ' + (n.modified_at ? whenAdded(n.modified_at) : ''), more.slice(0, 3).join(' · ')) + '</span><button class="btn sm ghost" title="Make it a reminder, bin the note" onclick="tvNoteAct(\'' + js(n.id) + '\',\'rem\')">Reminder</button></div>';
 }
 function tvUndo() { var p = TV.pend; if (!p) { toast('Nothing to undo'); return; } clearTimeout(p.t); TV.pend = null; p.undo(); render(); toast('Undone'); }
 // To do emails sit with the tasks too (Owen 17 Nov: "happy for this to be a dashboard thing now, all in one place").
@@ -3139,7 +3150,7 @@ function tvUndo() { var p = TV.pend; if (!p) { toast('Nothing to undo'); return;
 function tvEmailDone(gid) { var v = S.view; S.open = gid; markRead(); S.open = null; S.phoneOpen = false; S.view = v; render(); }
 function emailTaskRow(g) {
   var e = g.items[0], who = String(e.from_name || e.from_email || '').split(' <')[0];
-  return '<div class="task"><span class="ck" title="Done" onclick="tvEmailDone(\'' + esc(g.id) + '\')"></span><span class="tt" style="cursor:pointer;min-width:0" onclick="openFrom(\'todo\',\'' + esc(g.id) + '\')"><span class="tvt">' + esc(e.subject || '(no subject)') + '</span>' + srcLines('email', 'from ' + who + ', ' + ago(e.received_at) + ' ago', e.snippet || '') + '</span></div>';
+  return '<div class="task"><span class="ck" title="Done" onclick="tvEmailDone(\'' + js(g.id) + '\')"></span><span class="tt" style="cursor:pointer;min-width:0" onclick="openFrom(\'todo\',\'' + js(g.id) + '\')"><span class="tvt">' + esc(e.subject || '(no subject)') + '</span>' + srcLines('email', 'from ' + who + ', ' + ago(e.received_at) + ' ago', e.snippet || '') + '</span></div>';
 }
 function remGroups() {
   var t = ymd(dayAdd(0)), tm = ymd(dayAdd(1)), wk = ymd(dayAdd(7));
@@ -3221,7 +3232,7 @@ function gsRows() {
   if (!GS.res.length) return head + '<div class="empty">' + (GS.err ? esc(GS.err) : 'Gmail has nothing for that either.') + '</div>';
   return head + (GS.err ? '<div class="warn">' + esc(GS.err) + '</div>' : '') + GS.res.map(function (t) {
     var w = gsWho(t.from), open = GS.open && GS.open.thread_id === t.thread_id;
-    return '<div class="row' + (open ? ' on' : '') + ' read" onclick="gsOpen(\'' + esc(t.account) + '\',\'' + esc(t.thread_id) + '\',\'' + esc(t.me || '') + '\')">'
+    return '<div class="row' + (open ? ' on' : '') + ' read" onclick="gsOpen(\'' + js(t.account) + '\',\'' + js(t.thread_id) + '\',\'' + js(t.me || '') + '\')">'
       + '<div class="ck"></div><div class="rowav" style="background:' + hue(w.email) + '">' + esc(initials(w.name || w.email)) + '</div>'
       + '<div style="min-width:0"><div class="who">' + esc(w.name || w.email) + (t.messages > 1 ? '<span class="badge">' + t.messages + '</span>' : '') + '</div>'
       + '<div class="l2">' + esc(emo(t.subject || '(no subject)')) + '</div>'
@@ -3247,7 +3258,7 @@ function gsDetail() {
   h += (t.messages || []).map(function (m) {
     var w = gsWho(m.from);
     return '<div class="gsmsg"><div class="gsm"><b>' + esc(w.name || w.email) + '</b><span class="l3">' + esc(w.email) + '</span><span style="flex:1"></span><span class="l3">' + esc(new Date(m.date).toLocaleString('en-GB', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })) + '</span></div>'
-      + '<div class="gsbody">' + linkify(esc(m.text || '')) + '</div></div>';
+      + '<div class="gsbody">' + links(m.text || '') + '</div></div>';
   }).join('');
   h += '<div class="composer"><div class="ch">' + I.pen + 'Reply in this thread</div>'
     + '<textarea id="gsreply" oninput="GS.draft=this.value">' + esc(GS.draft) + '</textarea>'
@@ -3283,7 +3294,7 @@ function list() {
     + '<div class="filters"><div class="search">' + I.search + '<input id="q" placeholder="Search sender, subject, words" value="' + esc(S.f.q) + '"></div>'
     + (all ? '<div class="chips">' + emSeg() : '<div class="chips">') + (all && EM.by !== 'new' ? '' : '<button class="fchip' + (uRead() ? ' on' : '') + '" onclick="setF(\'' + uKey() + '\',true)">Unread</button><button class="fchip' + (!uRead() ? ' on' : '') + '" onclick="setF(\'' + uKey() + '\',false)">All</button>')
     + '</div><div class="chips acctbar"><button class="achip' + (!S.f.acct ? ' on' : '') + '" onclick="setF(\'acct\',\'\')">All inboxes</button>'
-    + Object.keys(ACCOUNTS).map(function (a) { var n = acctUnread(a); return '<button class="achip' + (S.f.acct === a ? ' on' : '') + '" style="--c:' + ACCOUNTS[a].color + '" onclick="setF(\'acct\',\'' + a + '\')"><span class="dot" style="background:' + ACCOUNTS[a].color + '"></span>' + ACCOUNTS[a].label + (n ? '<b>' + n + '</b>' : '') + '</button>'; }).join('')
+    + Object.keys(ACCOUNTS).map(function (a) { var n = acctUnread(a); return '<button class="achip' + (S.f.acct === a ? ' on' : '') + '" style="--c:' + ACCOUNTS[a].color + '" onclick="setF(\'acct\',\'' + js(a) + '\')"><span class="dot" style="background:' + ACCOUNTS[a].color + '"></span>' + ACCOUNTS[a].label + (n ? '<b>' + n + '</b>' : '') + '</button>'; }).join('')
 
     + (all && EM.by !== 'new' ? '' : '<select class="fsel" onchange="setF(\'chat\',this.value)"><option value="">Any project</option>' + chats.map(function (c) { return '<option value="' + esc(c) + '"' + (S.f.chat === c ? ' selected' : '') + '>' + esc(chatShort(c)) + '</option>'; }).join('') + '</select>') + '</div>' + (tabView() ? tabBar() : '') + '</div>';
   var errs = ((S.data && S.data.errors) || []).concat((S.data && S.data.last && S.data.last.errors) || []);
@@ -3302,8 +3313,8 @@ function mailRow(g) {
     var l2 = prom ? e.why : g.isChat && S.view !== 'all' ? issues({ items:S.f.unread && g.unread.length ? g.unread : g.items }).map(function (x) { return x.title; }).slice(0, 3).join(' · ') : e.subject;
     var when = chase ? '<span class="wait">' + Math.floor((Date.now() - Date.parse(e.received_at)) / 86400000) + 'd waiting</span>' : prom ? (promDue(e) ? '<span style="color:' + (promDue(e).d <= 0 ? 'var(--fix)' : 'var(--promise)') + '">' + promDue(e).label + '</span>' : '<span style="color:var(--promise)">said ' + ago(e.received_at) + ' ago</span>') : chasedTwice(e) ? '<span style="color:var(--fix)">Chased twice</span>' : ago(e.received_at);
     var n = uRead() ? g.unread.length : g.items.length;
-    return '<div class="row' + (S.open === g.id ? ' on' : '') + (read ? ' read' : '') + '"' + (g.isChat || /^(slack|whatsapp)$/.test(e.account || '') ? '' : ' draggable="true" ondragstart="event.dataTransfer.setData(\'text/inbox-group\',\'' + g.id + '\');event.dataTransfer.effectAllowed=\'copy\';document.body.classList.add(\'dragging\')" ondragend="document.body.classList.remove(\'dragging\')"') + ' onclick="if(event.shiftKey||event.metaKey){event.preventDefault();pick(\'' + g.id + '\',event)}else openG(\'' + g.id + '\')">'
-      + '<div class="ck' + (S.sel[g.id] ? ' show' : '') + '" onclick="event.stopPropagation();pick(\'' + g.id + '\',event)"></div>'
+    return '<div class="row' + (S.open === g.id ? ' on' : '') + (read ? ' read' : '') + '"' + (g.isChat || /^(slack|whatsapp)$/.test(e.account || '') ? '' : ' draggable="true" ondragstart="event.dataTransfer.setData(\'text/inbox-group\',\'' + js(g.id) + '\');event.dataTransfer.effectAllowed=\'copy\';document.body.classList.add(\'dragging\')" ondragend="document.body.classList.remove(\'dragging\')"') + ' onclick="if(event.shiftKey||event.metaKey){event.preventDefault();pick(\'' + js(g.id) + '\',event)}else openG(\'' + js(g.id) + '\')">'
+      + '<div class="ck' + (S.sel[g.id] ? ' show' : '') + '" onclick="event.stopPropagation();pick(\'' + js(g.id) + '\',event)"></div>'
       + '<div class="rowav" style="background:' + (g.isChat ? (CHAT_COLOURS[g.chat] || '#6c6d79') : hue(e.from_email)) + '">' + esc(initials(g.isChat ? chatShort(g.chat) : (e.from_name || e.from_email))) + '</div>'
       + '<div style="min-width:0"><div class="who">' + (read ? '' : '<span class="unreaddot"></span>') + esc(who) + (n > 1 ? '<span class="badge">' + n + '</span>' : '') + '</div>'
       + '<div class="l2">' + esc(emo(l2)) + '</div><div class="l3">' + (g.isChat ? '' : acctTag(e.account)) + esc(emo(prom ? '"' + e.snippet + '"' : (e.why || e.snippet))) + '</div></div>'
@@ -3315,7 +3326,7 @@ function mailRow(g) {
 var EM = { by:(function () { try { return localStorage.getItem('inbox-email') || 'sort'; } catch (e) { return 'sort'; } })(), shut:{ noise:1, wait:1, wip:1, read:1 }, more:{} };
 var EM_SECS = [['reply', 'Reply', 'var(--reply)'], ['todo', 'Jobs', '#ff9f43'], ['fix', 'Fix', 'var(--fix)'], ['finished', 'Finished for you', 'var(--reply)'], ['learn', 'To read', 'var(--learn)'], ['noise', 'Noise', 'var(--noise)'], ['wait', 'Waiting on them', 'var(--chase)'], ['wip', 'Being worked on', 'var(--promise)'], ['read', 'Already read', 'var(--faint)']];
 function emBy(v) { EM.by = v; try { localStorage.setItem('inbox-email', v); } catch (e) {} S.sel = {}; S.open = null; S.phoneOpen = false; render(); }
-function emSeg() { return '<div class="seg">' + [['sort', 'Sorted'], ['proj', 'By project'], ['new', 'Newest']].map(function (x) { return '<button class="' + (EM.by === x[0] ? 'on' : '') + '" onclick="emBy(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>'; }
+function emSeg() { return '<div class="seg">' + [['sort', 'Sorted'], ['proj', 'By project'], ['new', 'Newest']].map(function (x) { return '<button class="' + (EM.by === x[0] ? 'on' : '') + '" onclick="emBy(\'' + js(x[0]) + '\')">' + x[1] + '</button>'; }).join('') + '</div>'; }
 function emFolders() { return '<div class="emf">' + ['sent', 'drafts', 'trash'].map(function (b) { return '<button class="btn sm ghost" onclick="FD.open=null;go(\'box:' + b + '\')">' + BOXES[b] + '</button>'; }).join('') + '</div>'; }
 function emUnread() { return ((S.data && S.data.emails) || []).filter(function (e) { return inMail(e) && !isRead(e); }).length; }
 function emProj(g) { var e = g.items[0]; return e.project || (e.account === 'tez' ? 'TEZ' : e.account === 'songdrafts' ? 'songdrafts' : 'General TO DOs'); }
@@ -3332,7 +3343,7 @@ function emSecs(l) {
 }
 function emSec(x) {
   var shut = EM.shut[x.key], k = esc(x.key), q = '\'' + k.replace(/'/g, '') + '\'', cap = EM.more[x.key] ? 9999 : 40, all = x.l.every(function (g) { return S.sel[g.id]; });
-  var act = function (kind, icon, label) { return '<button class="btn sm ghost" onclick="emDo(\'' + kind + '\',' + q + ')">' + icon + '<span>' + label + '</span></button>'; };
+  var act = function (kind, icon, label) { return '<button class="btn sm ghost" onclick="emDo(\'' + js(kind) + '\',' + q + ')">' + icon + '<span>' + label + '</span></button>'; };
   return '<section class="ems"><div class="emh"><span class="ck' + (all ? ' show' : '') + '" role="checkbox" aria-checked="' + all + '" aria-label="Tick all in ' + esc(x.title) + '" onclick="emTick(' + q + ')"></span><button class="emt" aria-expanded="' + !shut + '" onclick="EM.shut[' + q + ']=' + (shut ? 0 : 1) + ';render()"><span class="dot" style="background:' + x.color + '"></span><b>' + esc(x.title) + '</b><span class="cln">' + x.l.length + '</span><i>' + (shut ? 'Show' : 'Hide') + '</i></button><span style="flex:1"></span>'
     + (x.key === 'read' ? '' : act('copy', I.copy, S.copyBusy === 'many' ? 'Getting them' : /^p:/.test(x.key) && x.title !== 'Everything else' ? 'Copy for ' + esc(x.title) : 'Copy for Claude') + act('done', I.check, 'Done') + (x.key === 'noise' ? act('bin', I.bin, 'Bin') : '')) + '</div>'
     + (shut ? '' : x.l.slice(0, cap).map(mailRow).join('') + (x.l.length > cap ? '<button class="btn sm ghost" onclick="EM.more[' + q + ']=1;render()">Show all ' + x.l.length + '</button>' : '')) + '</section>';
@@ -3378,12 +3389,12 @@ function chatDetail(g) {
     + '<button class="iconbtn back" onclick="closeG()">' + I.back + '</button><div class="chatico" style="background:' + (CHAT_COLOURS[g.chat] || '#6c6d79') + '">' + esc(initials(name)) + '</div><h2 style="margin:0;flex:1">For your ' + esc(name) + ' chat</h2></div>'
     + '<div class="meta" style="margin-top:8px"><span class="chip"><span class="dot" style="background:var(--fix)"></span>Fix</span><span class="chip">' + list.length + ' emails</span><span class="chip">' + iss.length + ' problem' + (iss.length === 1 ? '' : 's') + '</span></div></div>'
     + '<div class="explain">' + I.info + '<div><b>Send to chat:</b> you pick which Claude chat, and one message with every problem below (one full example of each, how many times, when) lands in it within about 5 minutes. The emails are marked read.</div></div>'
-    + '<div class="bar"><button class="btn pri" onclick="groupToSticky(\'' + g.id + '\')">' + I.sticky + 'Add to ' + esc(stickyFor(g.chat).name) + ' sticky</button><button class="btn ghost" onclick="copyGroup(\'' + g.id + '\')">' + I.copy + 'Copy</button>'
+    + '<div class="bar"><button class="btn pri" onclick="groupToSticky(\'' + js(g.id) + '\')">' + I.sticky + 'Add to ' + esc(stickyFor(g.chat).name) + ' sticky</button><button class="btn ghost" onclick="copyGroup(\'' + js(g.id) + '\')">' + I.copy + 'Copy</button>'
     + (g.unread.length ? '<button class="btn" onclick="markRead()">' + I.check + 'Mark all read<kbd>E</kbd></button>' : '<span class="btn ghost" style="cursor:default;opacity:.7">' + I.check + 'All read</span>')
     + '<span style="flex:1"></span><select class="sel" onchange="moveChat(this.value)" title="Send these to a different chat"><option value="">Wrong chat?</option>' + Object.keys(CHAT_COLOURS).filter(function (c) { return c !== g.chat; }).map(function (c) { return '<option value="' + esc(c) + '">' + esc(chatShort(c)) + '</option>'; }).join('') + '</select></div><div class="dbody">';
   iss.forEach(function (x, i) {
     var k = g.id + ':' + i, last = x.items[0];
-    h += '<div class="issue"><div class="ih" onclick="toggleIssue(\'' + k + '\')"><span class="dot" style="background:var(--fix)"></span><span class="t">' + esc(x.title) + '</span><span class="s">' + x.items.length + '× · last ' + ago(last.received_at) + ' ago</span></div>'
+    h += '<div class="issue"><div class="ih" onclick="toggleIssue(\'' + js(k) + '\')"><span class="dot" style="background:var(--fix)"></span><span class="t">' + esc(x.title) + '</span><span class="s">' + x.items.length + '× · last ' + ago(last.received_at) + ' ago</span></div>'
       + (S.openIssue[k] ? '<div style="padding:0 12px 12px">' + messages(last.id, last) + '</div>' : '') + '</div>';
   });
   return h + '</div></section>';
@@ -3405,11 +3416,11 @@ function mailDetail(g) {
   // Mark unread is its own small button at the end.
   h += (read ? '<span class="btn ghost" style="cursor:default;opacity:.7">' + I.check + 'Read</span>' : '<button class="btn' + (replyable ? '' : ' pri') + '" title="E" onclick="markRead()">' + I.check + (chase ? 'Dismiss' : prom || e.kind === 'todo' ? 'Done' : 'Mark read') + '</button>') + '<button class="btn ghost" title="Gone from here for good, even from All (D)" onclick="doneWith()">' + I.check + 'Done with</button>' + (g.pile === 'noise' ? '<button class="btn" title="Moves it to Reply, and this sender never goes in Noise again" onclick="movePile(\'reply\')">Not noise</button>' : '') + (read ? '<button class="btn ghost sm" title="U" onclick="markUnread()">Mark unread</button>' : '')
     + stickySelect('ids', g.id) + (slack || e.account === 'whatsapp' ? '' : labelSelect(g))
-    + (slack || e.account === 'whatsapp' ? '' : '<button class="btn ghost" title="Copy the whole email, pictures and formatting, to paste into Claude" onclick="copyEmail(\'' + e.id + '\')">' + I.copy + 'Copy</button><button class="btn ghost" title="Send this email on to someone, with its attachments (F)" onclick="fwdStart(\'' + e.id + '\')">' + I.send + 'Forward</button>')
+    + (slack || e.account === 'whatsapp' ? '' : '<button class="btn ghost" title="Copy the whole email, pictures and formatting, to paste into Claude" onclick="copyEmail(\'' + js(e.id) + '\')">' + I.copy + 'Copy</button><button class="btn ghost" title="Send this email on to someone, with its attachments (F)" onclick="fwdStart(\'' + js(e.id) + '\')">' + I.send + 'Forward</button>')
     + '<span style="flex:1"></span>'
     + (e.gmail_url ? '<a class="btn ghost sm" target="_blank" href="' + esc(safeUrl(gmailHref(e.gmail_url))) + '">' + I.gmail + (slack ? 'Open in Slack' : e.account === 'whatsapp' ? 'Open in WhatsApp' : 'Open in Gmail') + '</a>' : '')
     + '<select class="sel" onchange="snooze(this.value)" title="Hide it and bring it back to the top later"><option value="">⏰ Later…</option><option value="later">In 3 hours</option><option value="tomorrow">Tomorrow 9am</option><option value="days3">In 3 days</option><option value="weekend">This weekend</option><option value="nextweek">Next week</option><option value="noreply1">If no reply in 1 week</option><option value="noreply2">If no reply in 2 weeks</option></select>'
-    + '<button class="btn ghost" title="A job to do later: stays in To do until you press Done (T)" onclick="taskFromEmail()">' + PILE_ICON.todo + 'To do</button>' + (/^(learn|noise|new)$/.test(g.pile) && e.kind === 'in' && !slack && e.account !== 'whatsapp' ? '<button class="btn ghost" onclick="unsub(\'' + g.id + '\')">Unsubscribe</button>' : '')
+    + '<button class="btn ghost" title="A job to do later: stays in To do until you press Done (T)" onclick="taskFromEmail()">' + PILE_ICON.todo + 'To do</button>' + (/^(learn|noise|new)$/.test(g.pile) && e.kind === 'in' && !slack && e.account !== 'whatsapp' ? '<button class="btn ghost" onclick="unsub(\'' + js(g.id) + '\')">Unsubscribe</button>' : '')
     + '<select class="sel" onchange="movePile(this.value)" title="Move to another pile"><option value="">Move</option>' + PILES.filter(function (x) { return x.key !== 'new' && x.key !== g.pile; }).map(function (x) { return '<option value="' + x.key + '">' + x.title + '</option>'; }).join('') + '</select>'
     + (slack || e.account === 'whatsapp' ? '' : '<button class="iconbtn" title="' + (Object.keys(S.sel || {}).length ? 'Bin all ticked (Delete key)' : 'Bin (Delete key)') + '" onclick="binOne()">' + I.bin + '</button>') + '</div><div class="dbody">';
   if (prom) h += '<div class="promisebox"><div class="pl">' + PILE_ICON.promise + 'You said, ' + ago(e.received_at) + ' ago</div><div class="pq">"' + esc(e.snippet) + '"</div><div class="pw">' + esc(e.why) + '</div>' + (e.account === 'meeting' ? '<div class="pw" style="opacity:.7">From a meeting, so nothing to send here. Copy it, or press Done when it is.</div>' : '') + '</div>';
@@ -3428,7 +3439,7 @@ function mailDetail(g) {
   // Several emails from the same sender (e.g. Google Docs comments): one line each, open to read.
   g.items.forEach(function (x, i) {
     var k = g.id + ':m' + i;
-    h += '<div class="issue"><div class="ih" onclick="toggleIssue(\'' + k + '\')">' + (isRead(x) ? '' : '<span class="unreaddot"></span>') + '<span class="t">' + esc(x.subject) + '</span><span class="s">' + ago(x.received_at) + ' ago</span></div>'
+    h += '<div class="issue"><div class="ih" onclick="toggleIssue(\'' + js(k) + '\')">' + (isRead(x) ? '' : '<span class="unreaddot"></span>') + '<span class="t">' + esc(x.subject) + '</span><span class="s">' + ago(x.received_at) + ' ago</span></div>'
       + (S.openIssue[k] ? '<div style="padding:0 12px 12px">' + messages(x.id, x) + '</div>' : '') + '</div>';
   });
   return h + '</div></section>';
@@ -3463,10 +3474,10 @@ function aboutSender(g) {
     if (!rule && hb.read >= 3 && !hb.reply && !OWN_RE.test(k)) hint = 'You always just mark these read. Put them straight in Noise from now on?';
   }
   var piles = ['noise', 'learn', 'reply', 'fix'];
-  return '<div class="about2"><span class="av" style="background:' + hue(k) + ';cursor:pointer" onclick="openPerson(\'' + esc(k) + '\')">' + esc(initials(e.from_name || k)) + '</span><div style="min-width:0;flex:1"><b class="plink" title="Everything with them" onclick="openPerson(\'' + esc(k) + '\')">' + esc(e.from_name || k) + '</b> <span class="l3">' + esc(k) + '</span><div class="l3">' + esc(facts.join(' · ')) + '</div>' + (lbNote(k, e.from_name) ? '<div class="lbline" title="What Littlebird saw outside email" onclick="this.classList.toggle(\'open\')">' + I.spark + esc(lbNote(k, e.from_name).note) + '</div>' : '') + '</div>'
-    + (rule ? '<span class="l3">Always <b>' + pileOf(rule).title + '</b></span><button class="btn sm ghost" onclick="setRule(\'' + esc(k) + '\',\'\')">Undo</button>'
-      : '<select class="sel sm" title="From now on, put everything from this sender in" onchange="if(this.value)setRule(\'' + esc(k) + '\',this.value)"><option value="">Always put in…</option>' + piles.map(function (x) { return '<option value="' + x + '">' + pileOf(x).title + '</option>'; }).join('') + '</select>')
-    + '</div>' + (hint ? '<div class="abh">' + I.spark + esc(hint) + ' <button class="btn sm pri" onclick="setRule(\'' + esc(k) + '\',\'noise\')">Yes, always Noise</button></div>' : '');
+  return '<div class="about2"><span class="av" style="background:' + hue(k) + ';cursor:pointer" onclick="openPerson(\'' + js(k) + '\')">' + esc(initials(e.from_name || k)) + '</span><div style="min-width:0;flex:1"><b class="plink" title="Everything with them" onclick="openPerson(\'' + js(k) + '\')">' + esc(e.from_name || k) + '</b> <span class="l3">' + esc(k) + '</span><div class="l3">' + esc(facts.join(' · ')) + '</div>' + (lbNote(k, e.from_name) ? '<div class="lbline" title="What Littlebird saw outside email" onclick="this.classList.toggle(\'open\')">' + I.spark + esc(lbNote(k, e.from_name).note) + '</div>' : '') + '</div>'
+    + (rule ? '<span class="l3">Always <b>' + pileOf(rule).title + '</b></span><button class="btn sm ghost" onclick="setRule(\'' + js(k) + '\',\'\')">Undo</button>'
+      : '<select class="sel sm" title="From now on, put everything from this sender in" onchange="if(this.value)setRule(\'' + js(k) + '\',this.value)"><option value="">Always put in…</option>' + piles.map(function (x) { return '<option value="' + x + '">' + pileOf(x).title + '</option>'; }).join('') + '</select>')
+    + '</div>' + (hint ? '<div class="abh">' + I.spark + esc(hint) + ' <button class="btn sm pri" onclick="setRule(\'' + js(k) + '\',\'noise\')">Yes, always Noise</button></div>' : '');
 }
 function setRule(from, pile) {
   S.data.rules = S.data.rules || {}; if (pile) S.data.rules[from] = pile; else delete S.data.rules[from];
@@ -3485,7 +3496,7 @@ function messages(id, e) {
   return t.map(function (m, i) { return { m:m, i:i }; }).reverse().map(function (x, n) {
     var m = x.m, i = x.i, key = id + ':' + i;
     var who = m.from.replace(/<.*>/, '').replace(/"/g, '').trim() || m.from;
-    if (n > 0 && !S.openMsg[key]) return '<div class="msg folded" onclick="S.openMsg[\'' + key + '\']=true;render()"><div class="mh"><div class="av" style="background:' + hue(m.from) + '">' + esc(initials(who)) + '</div><div style="min-width:0;flex:1"><div class="f">' + esc(who) + '</div><div class="l3">' + esc((m.plain || '').replace(/\s+/g, ' ').slice(0, 120)) + '</div></div><div class="d">' + new Date(m.at).toLocaleString('en-GB', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }) + '</div></div></div>';
+    if (n > 0 && !S.openMsg[key]) return '<div class="msg folded" onclick="S.openMsg[\'' + js(key) + '\']=true;render()"><div class="mh"><div class="av" style="background:' + hue(m.from) + '">' + esc(initials(who)) + '</div><div style="min-width:0;flex:1"><div class="f">' + esc(who) + '</div><div class="l3">' + esc((m.plain || '').replace(/\s+/g, ' ').slice(0, 120)) + '</div></div><div class="d">' + new Date(m.at).toLocaleString('en-GB', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }) + '</div></div></div>';
     var body = m.html
       ? '<iframe data-mid="' + id + i + '" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" srcdoc="' + esc('<base target="_blank"><style>body{margin:0;padding:16px;font:14px/1.5 -apple-system,Inter,sans-serif;color:#1b1b1f;background:#fff;word-break:break-word}img{max-width:100%;height:auto}table{max-width:100%}</style>' + m.html) + '"></iframe>'
       : '<pre>' + esc(m.plain) + '</pre>';
@@ -3675,8 +3686,8 @@ function offerWatch(account, threadId, to, subject, text) {
 }
 function ccBox(key) {
   var c = S.cc[key] || {};
-  if (!c.show) return '<div class="ccrow"><button class="linkbtn" onclick="S.cc[\'' + key + '\']=Object.assign(S.cc[\'' + key + '\']||{},{show:true});render()">+ Cc / Bcc</button></div>';
-  return '<div class="ccrow"><label>Cc <input value="' + esc(c.cc || '') + '" placeholder="names@example.com, …" oninput="S.cc[\'' + key + '\'].cc=this.value"></label><label>Bcc <input value="' + esc(c.bcc || '') + '" placeholder="hidden copy" oninput="S.cc[\'' + key + '\'].bcc=this.value"></label></div>';
+  if (!c.show) return '<div class="ccrow"><button class="linkbtn" onclick="S.cc[\'' + js(key) + '\']=Object.assign(S.cc[\'' + js(key) + '\']||{},{show:true});render()">+ Cc / Bcc</button></div>';
+  return '<div class="ccrow"><label>Cc <input value="' + esc(c.cc || '') + '" placeholder="names@example.com, …" oninput="S.cc[\'' + js(key) + '\'].cc=this.value"></label><label>Bcc <input value="' + esc(c.bcc || '') + '" placeholder="hidden copy" oninput="S.cc[\'' + js(key) + '\'].bcc=this.value"></label></div>';
 }
 function sendD() {
   var g = current(); if (!g) return; var e = g.items[0];
@@ -4005,22 +4016,22 @@ function boardView() {
 }
 function wipStrip(s) {
   return s.rows.length ? '<div class="bdst"><b><span class="dot" style="background:' + s.color + '"></span>' + s.title + '</b><div class="bdstl" data-keep="' + s.key + '">' + s.rows.map(function (r) {
-    return '<span class="bdsc"><button onclick="clOpen(\'' + esc(r.k) + '\',event)">' + esc(tkClean(r.e.subject) || '(no subject)') + '</button>' + (s.key === 'finished' ? '<button class="tkdone" title="Seen it" aria-label="Seen it" onclick="wipSeen(\'' + esc(r.k) + '\')">' + I.check + '</button>' : '') + '</span>'; }).join('') + '</div></div>' : '';
+    return '<span class="bdsc"><button onclick="clOpen(\'' + js(r.k) + '\',event)">' + esc(tkClean(r.e.subject) || '(no subject)') + '</button>' + (s.key === 'finished' ? '<button class="tkdone" title="Seen it" aria-label="Seen it" onclick="wipSeen(\'' + js(r.k) + '\')">' + I.check + '</button>' : '') + '</span>'; }).join('') + '</div></div>' : '';
 }
 function wipSeen(k) { var r = clSections()[6].rows.filter(function (x) { return x.k === k; })[0]; if (r) clDo('done', [r]); }
-function bdHead(s, n, all) { return '<div class="bdh">' + (s.key === 'tasks' ? '' : '<span class="ck' + (all ? ' show' : '') + '" role="checkbox" aria-checked="' + !!all + '" aria-label="Tick all in ' + s.title + '" onclick="clTickAll(\'' + s.key + '\')"></span>') + '<span class="dot" style="background:' + s.color + '"></span><b>' + s.title + '</b><span class="cln">' + n + '</span></div>'; }
+function bdHead(s, n, all) { return '<div class="bdh">' + (s.key === 'tasks' ? '' : '<span class="ck' + (all ? ' show' : '') + '" role="checkbox" aria-checked="' + !!all + '" aria-label="Tick all in ' + s.title + '" onclick="clTickAll(\'' + js(s.key) + '\')"></span>') + '<span class="dot" style="background:' + s.color + '"></span><b>' + s.title + '</b><span class="cln">' + n + '</span></div>'; }
 function bdMailCol(s) {
   var cards = bdCards(s), all = s.rows.length && s.rows.every(function (r) { return CL.sel[r.k]; }), cap = BD.more[s.key] ? 9999 : 30;
   return '<section class="bdcol"' + (s.drop ? bdDropAttr(s.drop) : '') + '>' + bdHead(s, s.rows.length, all) + '<div class="bdlist" data-keep="' + s.key + '">' + (cards.length ? '' : '<div class="bdnone">' + s.none + '</div>') + cards.slice(0, cap).map(function (c) { return bdCard(c, s.key); }).join('')
-    + (cards.length > cap ? '<button class="btn sm ghost" onclick="BD.more[\'' + s.key + '\']=true;render()">Show all ' + cards.length + '</button>' : '') + '</div></section>';
+    + (cards.length > cap ? '<button class="btn sm ghost" onclick="BD.more[\'' + js(s.key) + '\']=true;render()">Show all ' + cards.length + '</button>' : '') + '</div></section>';
 }
 function bdCard(c, sec) {
   var ks = c.rows.map(function (r) { return r.k; }), id = esc(ks[0]), sel = ks.every(function (k) { return CL.sel[k]; }), e = c.e, ready = sec === 'reply' && c.rows.some(function (r) { return r.items.some(function (x) { return (x.draft_text || '').trim(); }); });
-  var one = c.rows.length === 1, open = c.rows.length > 4 && !BD.more[id], act = function (k, icon, l) { return '<button title="' + l + '" aria-label="' + l + '" onclick="event.stopPropagation();bdDo(\'' + k + '\',\'' + id + '\',\'' + sec + '\')">' + icon + '</button>'; };
-  return '<article class="bc' + (sel ? ' sel' : '') + (ks.indexOf(CL.open) >= 0 && S.open ? ' cur' : '') + '" draggable="true" ondragstart="bdDrag(event,\'' + id + '\',\'' + sec + '\')" ondragend="document.body.classList.remove(\'dragging\')">'
-    + '<div class="bch"><span class="ck' + (sel ? ' show' : '') + '" role="checkbox" aria-checked="' + sel + '" aria-label="Tick" onclick="event.stopPropagation();bdTick(\'' + id + '\',\'' + sec + '\',event)"></span><b>' + esc(c.who) + '</b>' + (one ? '' : '<span class="badge">' + c.rows.length + '</span>') + '<span class="clago">' + ago(e.received_at) + '</span></div>'
-    + c.rows.slice(0, open ? 3 : 99).map(function (r) { var gs = guessOf(r.ids.map(function (i) { return 'mail:' + i; })); return '<div class="bcln"><button class="bcl" id="cl-' + esc(r.k) + '" onclick="clOpen(\'' + esc(r.k) + '\',event)">' + esc(bareSubject(r.e.subject) || '(no subject)') + (r.items.length > 1 ? ' <i>×' + r.items.length + '</i>' : '') + '</button><button class="tkdone" title="Done with this one" aria-label="Done with this one" onclick="event.stopPropagation();clOne(\'done\',\'' + esc(r.k) + '\')">' + I.check + '</button></div>' + (gs ? '<div class="bcw gs">' + (gs.sure === 'know' ? 'Done: ' : 'Looks done: ') + esc(gs.why) + '</div>' : ''); }).join('')
-    + (open ? '<button class="bcm" onclick="BD.more[\'' + id + '\']=true;render()">' + (c.rows.length - 3) + ' more</button>' : '')
+  var one = c.rows.length === 1, open = c.rows.length > 4 && !BD.more[id], act = function (k, icon, l) { return '<button title="' + l + '" aria-label="' + l + '" onclick="event.stopPropagation();bdDo(\'' + js(k) + '\',\'' + js(id) + '\',\'' + js(sec) + '\')">' + icon + '</button>'; };
+  return '<article class="bc' + (sel ? ' sel' : '') + (ks.indexOf(CL.open) >= 0 && S.open ? ' cur' : '') + '" draggable="true" ondragstart="bdDrag(event,\'' + js(id) + '\',\'' + js(sec) + '\')" ondragend="document.body.classList.remove(\'dragging\')">'
+    + '<div class="bch"><span class="ck' + (sel ? ' show' : '') + '" role="checkbox" aria-checked="' + sel + '" aria-label="Tick" onclick="event.stopPropagation();bdTick(\'' + js(id) + '\',\'' + js(sec) + '\',event)"></span><b>' + esc(c.who) + '</b>' + (one ? '' : '<span class="badge">' + c.rows.length + '</span>') + '<span class="clago">' + ago(e.received_at) + '</span></div>'
+    + c.rows.slice(0, open ? 3 : 99).map(function (r) { var gs = guessOf(r.ids.map(function (i) { return 'mail:' + i; })); return '<div class="bcln"><button class="bcl" id="cl-' + esc(r.k) + '" onclick="clOpen(\'' + js(r.k) + '\',event)">' + esc(bareSubject(r.e.subject) || '(no subject)') + (r.items.length > 1 ? ' <i>×' + r.items.length + '</i>' : '') + '</button><button class="tkdone" title="Done with this one" aria-label="Done with this one" onclick="event.stopPropagation();clOne(\'done\',\'' + js(r.k) + '\')">' + I.check + '</button></div>' + (gs ? '<div class="bcw gs">' + (gs.sure === 'know' ? 'Done: ' : 'Looks done: ') + esc(gs.why) + '</div>' : ''); }).join('')
+    + (open ? '<button class="bcm" onclick="BD.more[\'' + js(id) + '\']=true;render()">' + (c.rows.length - 3) + ' more</button>' : '')
     + '<div class="bcf">' + acctTag(e.account) + (ready ? '<span class="bcr">Reply written</span>' : '') + '<span style="flex:1"></span><span class="bca">' + act('copy', I.copy, 'Copy for Claude') + act('task', PILE_ICON.todo, 'Make it a task') + act('bin', I.bin, 'Bin') + (one ? '' : act('done', I.check, 'Done with all')) + '</span></div></article>';
 }
 function bdFind(id, sec) { var s = clSections().filter(function (x) { return x.key === sec; })[0]; return s && bdCards(s).filter(function (c) { return c.rows.some(function (r) { return r.k === id; }); })[0]; }
@@ -4046,7 +4057,7 @@ function bdCopy() { copyThings(clTicked().map(function (r) { return { rows:clBod
 function bdDone() { var t = Object.keys(TK.sel), m = clTicked(); if (t.length > 10 && !confirm('Tick off ' + t.length + ' tasks?')) return; TK.sel = {}; t.forEach(tkDone); if (m.length) clDo('done', m); }
 // Dragging
 function bdDrag(ev, id, sec) { ev.dataTransfer.setData('text/plain', JSON.stringify(id ? { id:id, sec:sec } : { task:sec })); ev.dataTransfer.effectAllowed = 'move'; document.body.classList.add('dragging'); }
-function bdDropAttr(to) { return ' ondragover="event.preventDefault();event.stopPropagation();this.classList.add(\'over\')" ondragleave="this.classList.remove(\'over\')" ondrop="bdDrop(event,\'' + to + '\')"'; }
+function bdDropAttr(to) { return ' ondragover="event.preventDefault();event.stopPropagation();this.classList.add(\'over\')" ondragleave="this.classList.remove(\'over\')" ondrop="bdDrop(event,\'' + js(to) + '\')"'; }
 function bdDrop(ev, to) {
   ev.preventDefault(); ev.stopPropagation(); document.body.classList.remove('dragging'); var d; try { d = JSON.parse(ev.dataTransfer.getData('text/plain')); } catch (e) { return render(); }
   bdMove(d, to);
@@ -4096,8 +4107,8 @@ function bdTaskDetail(t) {
   return '<div class="bdtd"><h2>' + esc(t.title) + '</h2><div class="tkm"><b class="src s-' + ({ prom:'email', own:'rem', chain:'chain' }[t.kind] || t.kind) + '">' + t.src + '</b> ' + esc(t.meta) + (t.due ? ', due ' + dayLabel(t.due) : '') + '</div>'
     + (ed ? '<input id="remed" class="tkedit" style="width:100%;margin-top:12px" value="' + esc(t.title) + '" onkeydown="if(event.key===\'Enter\')this.blur()" onblur="remSave(' + q + ',this.value)">' : '')
     + '<div class="fxbtns"><button class="btn pri" onclick="tkDone(' + q + ')">' + I.check + (t.kind === 'chain' ? 'Step done' : 'Done') + '</button><button class="btn" onclick="fxStart(' + q + ')">Focus</button><button class="btn" onclick="tkCopy([' + q + '])">' + I.copy + 'Copy for Claude</button>'
-    + (t.kind === 'rem' && !/^new/.test(t.id) ? '<button class="btn ghost" onclick="TK.edit=' + q + ';render();document.getElementById(\'remed\').focus()">Change words</button>' + dueSelect(t.x) : t.kind === 'wa' ? '<button class="btn ghost" onclick="go(\'whatsapp\');waOpen(\'' + esc(t.x.chat_id) + '\')">Open the chat</button>' : t.kind === 'chain' ? '<button class="btn ghost" onclick="chainEdit(\'' + esc(t.id) + '\')">Change steps</button>' : '') + '</div>'
-    + '<div class="seg">' + TK_LEVELS.map(function (g) { return '<button class="' + (t.level === g[0] ? 'on' : '') + '" onclick="bdSet(' + q + ',{l:\'' + g[0] + '\'})">' + g[1] + '</button>'; }).join('') + '</div>'
+    + (t.kind === 'rem' && !/^new/.test(t.id) ? '<button class="btn ghost" onclick="TK.edit=' + q + ';render();document.getElementById(\'remed\').focus()">Change words</button>' + dueSelect(t.x) : t.kind === 'wa' ? '<button class="btn ghost" onclick="go(\'whatsapp\');waOpen(\'' + js(t.x.chat_id) + '\')">Open the chat</button>' : t.kind === 'chain' ? '<button class="btn ghost" onclick="chainEdit(\'' + js(t.id) + '\')">Change steps</button>' : '') + '</div>'
+    + '<div class="seg">' + TK_LEVELS.map(function (g) { return '<button class="' + (t.level === g[0] ? 'on' : '') + '" onclick="bdSet(' + q + ',{l:\'' + js(g[0]) + '\'})">' + g[1] + '</button>'; }).join('') + '</div>'
     + '<div style="margin-top:18px">' + (t.kind === 'note' && !/^new/.test(t.id) ? noteEditor(t.x) : t.kind === 'chain' ? chainSteps(t.x) : t.body ? '<div class="fxbody">' + esc(t.body) + '</div>' : '') + '</div></div>';
 }
 // ---- Steps in order ("some things are chronological"): only the next step shows on the board ----
@@ -4107,7 +4118,7 @@ function chainStep(id, done, i) {
   var c = JSON.parse(JSON.stringify(chainGet(id) || null)); if (!c) return; if (i == null) i = c.steps.findIndex(function (x) { return !x.d; });
   c.steps[i].d = done ? 1 : 0; chainPut(c); var n = c.steps.filter(function (x) { return !x.d; })[0]; if (!n) BD.task = null; render(); toast(done ? (n ? 'Next: ' + n.t : 'All steps done') : 'Back on the list');
 }
-function chainSteps(c) { return '<ol class="chain">' + c.steps.map(function (x, i) { var next = !x.d && c.steps.slice(0, i).every(function (y) { return y.d; }); return '<li class="' + (x.d ? 'd' : next ? 'n' : '') + '"><button class="tkdone" aria-label="' + (x.d ? 'Not done' : 'Done') + '" onclick="chainStep(\'' + esc(c.id) + '\',' + !x.d + ',' + i + ')">' + I.check + '</button><span>' + esc(x.t) + '</span></li>'; }).join('') + '</ol>'; }
+function chainSteps(c) { return '<ol class="chain">' + c.steps.map(function (x, i) { var next = !x.d && c.steps.slice(0, i).every(function (y) { return y.d; }); return '<li class="' + (x.d ? 'd' : next ? 'n' : '') + '"><button class="tkdone" aria-label="' + (x.d ? 'Not done' : 'Done') + '" onclick="chainStep(\'' + js(c.id) + '\',' + !x.d + ',' + i + ')">' + I.check + '</button><span>' + esc(x.t) + '</span></li>'; }).join('') + '</ol>'; }
 function chainNew() { S.open = BD.task = null; BD.chain = { id:'c' + Date.now().toString(36), title:'', text:'' }; S.phoneOpen = true; render(); var t = document.getElementById('chaintext'); if (t) t.focus(); }
 function chainEdit(id) { var c = chainGet(id); if (!c) return; BD.task = null; BD.chain = { id:id, title:c.title, text:c.steps.map(function (x) { return x.t; }).join('\n'), old:c }; render(); }
 function chainForm() {
@@ -4279,7 +4290,7 @@ function tkRow(t) {
   return '<div class="tk' + (on ? ' sel' : '') + '">' + (TK.pick ? '<span class="ck' + (on ? ' show' : '') + '" role="checkbox" aria-checked="' + !!on + '" aria-label="Tick" onclick="tkTick(' + q + ')"></span>' : '<button class="tkdone" title="Done" aria-label="Done" onclick="tkDone(' + q + ')">' + I.check + '</button>')
     + (editing ? '<input id="remed" class="tkedit" value="' + esc(t.title) + '" onkeydown="if(event.key===\'Enter\')this.blur();if(event.key===\'Escape\'){TK.edit=null;render()}" onblur="remSave(' + q + ',this.value)">'
       : '<div class="tkmain" onclick="' + (TK.pick ? 'tkTick(' + q + ')' : 'tkOpen(' + q + ')') + '"><div class="tkt">' + esc(t.title) + '</div><div class="tkm"><b class="src s-' + ({ mail:'email', prom:'email', own:'rem', chain:'chain' }[t.kind] || t.kind) + '">' + t.src + '</b> ' + esc(t.meta) + (t.t ? (t.meta ? ', ' : '') + ago(t.t) : '') + (t.why ? '<span class="tkwhy">' + esc(t.why) + '</span>' : '') + '</div></div>')
-    + (TK.pick || editing ? '' : '<button class="btn sm ghost tkf" onclick="fxStart(' + q + ')">Focus</button>' + (t.kind === 'rem' ? dueSelect(t.x) : t.kind === 'note' ? '<button class="btn sm ghost tkf" title="Make it a reminder, bin the note" onclick="tvNoteAct(\'' + esc(t.id) + '\',\'rem\')">Reminder</button>' : t.due ? '<span class="due' + (late ? ' late' : '') + '">' + dayLabel(t.due) + '</span>' : '')) + '</div>';
+    + (TK.pick || editing ? '' : '<button class="btn sm ghost tkf" onclick="fxStart(' + q + ')">Focus</button>' + (t.kind === 'rem' ? dueSelect(t.x) : t.kind === 'note' ? '<button class="btn sm ghost tkf" title="Make it a reminder, bin the note" onclick="tvNoteAct(\'' + js(t.id) + '\',\'rem\')">Reminder</button>' : t.due ? '<span class="due' + (late ? ' late' : '') + '">' + dayLabel(t.due) + '</span>' : '')) + '</div>';
 }
 function tkOpen(key) {
   var t = tkFind(key); if (!t) return;
@@ -4325,7 +4336,7 @@ function tkSec(key, label, l, cap) {
   if (!l.length) return '';
   var all = TK.more[key];
   return '<section class="tksec s-' + key + '">' + (label ? '<h2>' + label + '<span>' + l.length + '</span></h2>' : '') + l.slice(0, all ? 9999 : cap).map(tkRow).join('')
-    + (l.length > cap ? '<button class="btn sm ghost" onclick="TK.more[\'' + key + '\']=' + !all + ';render()">' + (all ? 'Show fewer' : 'Show all ' + l.length) + '</button>' : '') + '</section>';
+    + (l.length > cap ? '<button class="btn sm ghost" onclick="TK.more[\'' + js(key) + '\']=' + !all + ';render()">' + (all ? 'Show fewer' : 'Show all ' + l.length) + '</button>' : '') + '</section>';
 }
 function tkCount() { return ((S.data && S.data.emails) || []).length || (S.data && S.data.reminders) ? taskList().filter(function (t) { return t.level === 'now'; }).length : 0; }
 function tasksView() {
@@ -4355,7 +4366,7 @@ function focusView() {
     + (FX.end ? '<b id="fxclock" class="fxclock">' + fxLeft() + '</b><button class="btn sm ghost" onclick="fxTimer(0)">Stop</button>' : '<button class="btn sm" onclick="fxTimer(25)">25 min</button><button class="btn sm" onclick="fxTimer(50)">50 min</button>') + '</div>';
   if (!t) return h + '<div class="clzero"><b>That is everything</b><button class="btn pri" onclick="go(\'tasks\')">Back to tasks</button></div></main>';
   h += '<article class="fx"><h1>' + esc(t.title) + '</h1><div class="tkm"><b class="src s-' + ({ mail:'email', prom:'email', own:'rem', chain:'chain' }[t.kind] || t.kind) + '">' + t.src + '</b> ' + esc(t.meta) + (t.due ? ', due ' + dayLabel(t.due) : '') + '</div>' + (t.why ? '<p class="fxwhy">' + esc(t.why) + '</p>' : '')
-    + '<div class="fxbtns"><button class="btn pri" onclick="fxNext(true)">' + I.check + 'Done, next</button><button class="btn" onclick="fxNext()">Not now</button><button class="btn" onclick="tkCopy([' + tkQ(t.key) + '])">' + I.copy + 'Copy for Claude</button>' + (t.kind === 'mail' || t.kind === 'prom' ? '<button class="btn ghost" onclick="openEmail(\'' + esc(t.id) + '\')">Reply</button>' : t.kind === 'wa' ? '<button class="btn ghost" onclick="tkOpen(' + tkQ(t.key) + ')">Open the chat</button>' : '') + '</div>'
+    + '<div class="fxbtns"><button class="btn pri" onclick="fxNext(true)">' + I.check + 'Done, next</button><button class="btn" onclick="fxNext()">Not now</button><button class="btn" onclick="tkCopy([' + tkQ(t.key) + '])">' + I.copy + 'Copy for Claude</button>' + (t.kind === 'mail' || t.kind === 'prom' ? '<button class="btn ghost" onclick="openEmail(\'' + js(t.id) + '\')">Reply</button>' : t.kind === 'wa' ? '<button class="btn ghost" onclick="tkOpen(' + tkQ(t.key) + ')">Open the chat</button>' : '') + '</div>'
     + (t.kind === 'note' && !/^new/.test(t.id) ? noteEditor(t.x) : t.r && t.kind === 'mail' ? clBodies(t.r).map(function (e) { return messages(e.id, e); }).join('') : t.body ? '<div class="fxbody">' + esc(t.body) + '</div>' : '') + '</article>';
   return h + '<form class="fxpark" onsubmit="event.preventDefault();fxPark(this.p)"><input id="fxpark" name="p" autocomplete="off" aria-label="Park a thought" placeholder="Something popped into your head? Park it here"><button class="btn sm">Park it</button></form></main>';
 }
@@ -4371,7 +4382,7 @@ function noteState(id) { var d = ND[id]; return !d ? '' : d.err ? d.err : d.busy
 function noteEditor(n) {
   Object.keys(ND).forEach(function (k) { var d = ND[k]; if (!d.busy && !d.err && d.text === d.seen && (k !== n.id || (flat(n.body) !== flat(d.seen) && Date.now() - d.at > 20000))) delete ND[k]; });
   var d = ND[n.id], text = d ? d.text : n.body || '', links = (text.match(/https?:\/\/[^\s<>"]+/g) || []).slice(0, 6);
-  if (n.attach > 0 || String(n.body || '').length >= 7990) return '<div class="l3" style="margin-bottom:8px">Has pictures or is very long, so edit this one in Notes. <button class="btn sm" onclick="openOnMac(\'' + esc(n.id) + '\')">Open in Notes</button></div><div class="notebody">' + esc(text) + '</div>';
+  if (n.attach > 0 || String(n.body || '').length >= 7990) return '<div class="l3" style="margin-bottom:8px">Has pictures or is very long, so edit this one in Notes. <button class="btn sm" onclick="openOnMac(\'' + js(n.id) + '\')">Open in Notes</button></div><div class="notebody">' + esc(text) + '</div>';
   return '<div id="notest" class="notest' + (d && d.err ? ' bad' : '') + '" aria-live="polite">' + esc(noteState(n.id)) + '</div><textarea id="noteed" class="noteed" aria-label="Note" data-id="' + esc(n.id) + '" oninput="noteType(this.dataset.id,this.value)" onblur="noteSave(this.dataset.id)">' + esc(text) + '</textarea>'
     + (links.length ? '<div class="notelinks">' + links.map(function (u) { return '<a target="_blank" rel="noopener" href="' + esc(safeUrl(u)) + '">' + esc(u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 50)) + '</a>'; }).join('') + '</div>' : '');
 }
