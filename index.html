@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="1798530000">
+<html lang="en" data-build="1798531000">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -934,6 +934,7 @@ a.iconbtn { display:inline-grid; place-items:center; color:inherit; }
 .lr { border-radius:9px; } .lrh, .lri { display:flex; align-items:center; gap:12px; padding:0 10px; min-height:44px; position:relative; border-radius:9px; } .lrh:hover, .lri:hover { background:var(--hover); } .lr.sel > .lrh { background:var(--sel); } .lr.cur > .lrh, .lri.cur { box-shadow:inset 0 0 0 1px var(--acc); } .lr .ck { flex:none; position:relative; } .lr .ck::before { content:""; position:absolute; inset:-12px; } .ck.some { background:var(--accbg); border-color:var(--acc); }
 .lrm { flex:1; min-width:0; display:flex; align-items:center; gap:14px; border:0; background:none; color:var(--text); font:inherit; font-size:14px; text-align:left; padding:11px 0; cursor:pointer; } .lrw { flex:0 0 190px; min-width:0; display:flex; align-items:center; gap:9px; font-weight:600; white-space:nowrap; overflow:hidden; } .lrw u { width:7px; height:7px; border-radius:50%; flex:none; } .lrw .badge, .lrw u { flex:none; } .lrn { overflow:hidden; text-overflow:ellipsis; } .lrs { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--dim); } .lrs.t, .lri .lrs { color:var(--text); } .lrs i { font-style:normal; color:var(--faint); } .lrs em { font-style:normal; font-size:12px; margin-left:10px; } .lrf { flex:none; max-width:190px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--faint); font-size:12.5px; }
 .lra { display:none; } .lra .btn span { display:none; } .lra .btn { padding:0 7px; } .lrh:hover .lra, .lra:focus-within { display:flex; } .lrh:hover > .clago { display:none; } .lrx { margin:0 0 8px 28px; } .lrb { display:flex; flex-wrap:wrap; gap:2px; padding:2px 0 4px; } .lsf { display:flex; align-items:center; gap:2px; flex-wrap:wrap; border-top:1px solid var(--line); padding:8px 0; } .lsf .on { color:var(--text); background:var(--hover); }
+.lsg details { padding:0 10px 10px; font-size:12.5px; color:var(--dim); overflow-wrap:anywhere; } .lsg summary { cursor:pointer; color:var(--faint); } .lsg .lrm { padding-bottom:4px; }
 .lsfp { display:none; } @media (max-width:900px) { .lsfx { display:none; } .lsfp { display:inline-flex; } }
 @media (hover:none) { .offc .offo { opacity:1; } }
 @media (max-width:900px) { .offbar { margin-top:8px; } .lstabs { gap:18px; } .lsl { overflow:visible; } .lrh, .lri { padding:0 4px; } .lrh .lrm { flex-direction:column; align-items:stretch; gap:2px; padding:10px 0; } .lrw { flex:none; } .lrs.t { white-space:normal; } .lrf { max-width:none; } .lra { display:none !important; } .lrh:hover > .clago { display:block; } .lr .tkdone { width:24px; height:24px; } .lrx { margin-left:14px; } .lsh .btn { padding:0 6px; } .lrb .btn { padding:0 6px; gap:5px; } .lsf { border:0; } }
@@ -4156,7 +4157,7 @@ function lsRow(c, sec) {
 }
 // Tasks: real ones by when, then Claude's questions, one line per project. Later stays folded.
 function lsTasks(l) {
-  var asks = clRowsOf(l.filter(function (t) { return t.level === 'ask'; })), h = guessBox(l), real = tkReal(l);
+  var asks = clRowsOf(l.filter(function (t) { return t.level === 'ask'; })), h = lsGuess(l), real = tkReal(l);
   if (!real.length && !asks.length && !h) return '<div class="bdnone">' + (TV.notes ? 'Nothing to do' : 'Getting your tasks') + '</div>';
   TK_LEVELS.forEach(function (g) {
     var x = l.filter(function (t) { return t.level === g[0]; }), k = 'lv' + g[0], shut = g[0] === 'later' && !BD.x[k]; if (!x.length) return;
@@ -4164,6 +4165,12 @@ function lsTasks(l) {
   });
   if (asks.length) h += '<div class="lsv"><div class="lsh"><b>Questions from Claude <i>' + asks.length + '</i></b></div>' + bdCards({ key:'tasks', rows:asks }).map(function (c) { return lsRow(c, 'tasks'); }).join('') + '</div>';
   return h;
+}
+// Ones he looks to have done already: one line until he opens it, the proof on each, and nothing crossed off without his tap.
+function lsGuess(l) {
+  var g = l.filter(function (t) { return t.guess; }).sort(function (a, b) { return (b.guess.sure === 'know') - (a.guess.sure === 'know'); }), sure = g.filter(function (t) { return t.guess.sure === 'know'; }).length, on = BD.x.guess; if (!g.length) return '';
+  return '<div class="lsv"><div class="lsh"><b>Looks already done <i>' + g.length + '</i></b><span style="flex:1"></span>' + (on && sure > 1 ? '<button class="btn sm ghost" onclick="guessAll()">Cross off the ' + sure + ' that are certain</button>' : '') + '<button class="btn sm ghost" onclick="lsX(\'guess\')">' + (on ? 'Hide' : 'Check them') + '</button></div>'
+    + (on ? g.map(function (t) { var q = tkQ(t.key), x = t.guess; return '<article class="lr lsg"><div class="lrh"><button class="lrm" onclick="tkOpen(' + q + ')"><span class="lrs t">' + esc(t.title) + '</span></button><button class="btn sm" onclick="tkDone(' + q + ')">Cross it off</button><button class="btn sm ghost" onclick="guessNo(' + q + ')">Not done</button></div><details><summary>' + (x.sure === 'know' ? 'Done: ' : 'Maybe: ') + esc(x.why) + '</summary>' + esc(x.src === 'Claude chat' ? 'Your Claude chat' : x.src) + ', ' + new Date(x.at).toLocaleDateString('en-GB', { day:'numeric', month:'short' }) + ': ' + esc(x.proof) + '</details></article>'; }).join('') : '') + '</div>';
 }
 // Same kind of task from one sender (four cohort applications) is one line that opens.
 function lsLevel(l) {
