@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="1798510000">
+<html lang="en" data-build="1798530000">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -927,6 +927,16 @@ a.iconbtn { display:inline-grid; place-items:center; color:inherit; }
 .chain { list-style:none; margin:0; padding:0; } .chain li { display:flex; gap:12px; align-items:flex-start; padding:9px 0; color:var(--faint); } .chain li.n { color:var(--text); font-weight:600; } .chain li.d span { text-decoration:line-through; } .chain li.d .tkdone { background:var(--reply); border-color:var(--reply); color:#fff; }
 .bulk { z-index:25; }
 @media (max-width:900px) { .bdpage { height:auto; min-height:100dvh; padding:calc(10px + env(safe-area-inset-top)) 10px calc(80px + env(safe-area-inset-bottom)); } .bd { display:flex; scroll-snap-type:x mandatory; } .bdcol { flex:0 0 86vw; scroll-snap-align:start; height:calc(100dvh - 250px - env(safe-area-inset-top)); min-height:320px; } .bdtop { flex-wrap:wrap; } .bdadd { flex-basis:100%; } .bca { opacity:1; position:static; } .bddraw { box-shadow:none; } .bddraw .back { display:none; } .bc { cursor:default; } }
+.offbar { display:flex; align-items:center; gap:4px; margin:10px 0 0; overflow-x:auto; scrollbar-width:none; flex:none; } .offc { display:flex; align-items:center; flex:none; border-radius:8px; } .offc:hover { background:var(--hover); } .offc button { border:0; background:none; color:var(--faint); font:inherit; font-size:13px; padding:6px 9px; cursor:pointer; display:flex; align-items:center; gap:7px; } .offc.on button { color:var(--text); }
+.offc i { width:24px; height:14px; border-radius:8px; background:var(--line2); position:relative; flex:none; } .offc i::after { content:""; position:absolute; left:2px; top:2px; width:10px; height:10px; border-radius:50%; background:var(--faint); transition:transform .12s; } .offc.on i { background:var(--c); } .offc.on i::after { background:#fff; transform:translateX(10px); } .offc .offo { font-size:12px; padding:6px 9px 6px 0; color:var(--dim) !important; opacity:0; } .offc:hover .offo, .offc .offo:focus-visible { opacity:1; } .offc .offo:hover { color:var(--text) !important; }
+.ls { max-width:980px; width:100%; } .lstabs { display:flex; gap:22px; margin:14px 0 0; border-bottom:1px solid var(--line); overflow-x:auto; scrollbar-width:none; flex:none; } .lstabs button { border:0; background:none; color:var(--dim); font:inherit; font-size:15px; font-weight:500; padding:8px 0 10px; cursor:pointer; white-space:nowrap; box-shadow:none; } .lstabs button span { color:var(--faint); font-weight:400; margin-left:7px; } .lstabs button:hover { color:var(--text); } .lstabs button.on { color:var(--text); box-shadow:inset 0 -2px 0 var(--c); } .lstabs button.over { background:var(--accbg); }
+.lsl { flex:1; min-height:0; overflow-y:auto; scrollbar-width:thin; padding:4px 0 20px; } .lsh { display:flex; align-items:center; gap:12px; padding:8px 10px 6px; min-height:42px; font-size:13px; } .lsh b { font-weight:600; color:var(--dim); } .lsh i { font-style:normal; font-weight:400; color:var(--faint); margin-left:4px; } .lsv.over { box-shadow:inset 0 0 0 2px var(--acc); border-radius:9px; } .lsv + .lsv { margin-top:14px; }
+.lr { border-radius:9px; } .lrh, .lri { display:flex; align-items:center; gap:12px; padding:0 10px; min-height:44px; position:relative; border-radius:9px; } .lrh:hover, .lri:hover { background:var(--hover); } .lr.sel > .lrh { background:var(--sel); } .lr.cur > .lrh, .lri.cur { box-shadow:inset 0 0 0 1px var(--acc); } .lr .ck { flex:none; position:relative; } .lr .ck::before { content:""; position:absolute; inset:-12px; } .ck.some { background:var(--accbg); border-color:var(--acc); }
+.lrm { flex:1; min-width:0; display:flex; align-items:center; gap:14px; border:0; background:none; color:var(--text); font:inherit; font-size:14px; text-align:left; padding:11px 0; cursor:pointer; } .lrw { flex:0 0 190px; min-width:0; display:flex; align-items:center; gap:9px; font-weight:600; white-space:nowrap; overflow:hidden; } .lrw u { width:7px; height:7px; border-radius:50%; flex:none; } .lrw .badge, .lrw u { flex:none; } .lrn { overflow:hidden; text-overflow:ellipsis; } .lrs { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--dim); } .lrs.t, .lri .lrs { color:var(--text); } .lrs i { font-style:normal; color:var(--faint); } .lrs em { font-style:normal; font-size:12px; margin-left:10px; } .lrf { flex:none; max-width:190px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--faint); font-size:12.5px; }
+.lra { display:none; } .lra .btn span { display:none; } .lra .btn { padding:0 7px; } .lrh:hover .lra, .lra:focus-within { display:flex; } .lrh:hover > .clago { display:none; } .lrx { margin:0 0 8px 28px; } .lrb { display:flex; flex-wrap:wrap; gap:2px; padding:2px 0 4px; } .lsf { display:flex; align-items:center; gap:2px; flex-wrap:wrap; border-top:1px solid var(--line); padding:8px 0; } .lsf .on { color:var(--text); background:var(--hover); }
+.lsfp { display:none; } @media (max-width:900px) { .lsfx { display:none; } .lsfp { display:inline-flex; } }
+@media (hover:none) { .offc .offo { opacity:1; } }
+@media (max-width:900px) { .offbar { margin-top:8px; } .lstabs { gap:18px; } .lsl { overflow:visible; } .lrh, .lri { padding:0 4px; } .lrh .lrm { flex-direction:column; align-items:stretch; gap:2px; padding:10px 0; } .lrw { flex:none; } .lrs.t { white-space:normal; } .lrf { max-width:none; } .lra { display:none !important; } .lrh:hover > .clago { display:block; } .lr .tkdone { width:24px; height:24px; } .lrx { margin-left:14px; } .lsh .btn { padding:0 6px; } .lrb .btn { padding:0 6px; gap:5px; } .lsf { border:0; } }
 .svtop { display:flex; align-items:center; gap:6px; margin-bottom:12px; flex-wrap:wrap; } .svtop h1 { font-size:20px; margin:0 auto 0 2px; } .svtop .btn.on { background:var(--acc); color:#fff; border-color:var(--acc); }
 .svc { cursor:default; } .svc .bch { gap:10px; } .svc .bch > div { flex:1; min-width:0; font-weight:500; font-size:13.5px; line-height:1.4; overflow-wrap:anywhere; } .svc .tkdone { flex:none; }
 .svv { display:flex; gap:10px; align-items:center; margin-top:8px; color:var(--dim); font-size:12px; line-height:1.4; text-decoration:none; } .svv:hover { color:var(--text); } .svv img, .svv i { flex:none; width:52px; height:68px; object-fit:cover; border-radius:7px; background:var(--accbg); } .svv span { min-width:0; overflow:hidden; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow-wrap:anywhere; }
@@ -976,7 +986,7 @@ var PILES = [
   { key:'noise', title:'Noise', color:'var(--noise)', help:'Nothing to do.' },
   { key:'new', title:'Not sorted', color:'var(--faint)', help:'Sorted on the next refresh.' }
 ];
-var ACCOUNTS = { personal:{ label:'Personal', color:'#8b8c96' }, tez:{ label:'TEZ', color:'#e0533d' }, songdrafts:{ label:'songdrafts', color:'#2fa36b' }, omellette:{ label:'Omellette', color:'#d6a23a' } };
+var ACCOUNTS = { personal:{ label:'Personal', color:'#8b8c96' }, tez:{ label:'TEZ', color:'#e0533d' }, songdrafts:{ label:'songdrafts', color:'#2fa36b' }, omellette:{ label:'Omellette', color:'#d6a23a' }, rt:{ label:'RideTandem', color:'#2f8fd6' } };
 var MEETING_TAG = { label:'Meeting', color:'#b48cff' }, WA_TAG = { label:'WhatsApp', color:'#25d366' };
 function acctTag(a) { var x = a === 'meeting' ? MEETING_TAG : a === 'whatsapp' ? WA_TAG : ACCOUNTS[a || 'personal'] || ACCOUNTS.personal; return '<span class="acct" style="--c:' + x.color + '">' + x.label + '</span>'; }
 var CHAT_COLOURS = { 'Moon':'#6d6af5', 'songdrafts':'#2fa36b', 'TEZ':'#e0533d', 'FANFLOWY / FAN HUB':'#d2457f', 'CFO':'#c8902c', 'Hormozi / King Kong Skills':'#3a86d8', 'RideTandem':'#2f6fb5', 'General TO DOs':'#6c6d79' };
@@ -1137,6 +1147,7 @@ function matches(g) {
   if (S.view === 'all' && !g.items.some(function (e) { return inMail(e) || e.kind === 'todo'; })) return false;
   if (S.f.chat && g.chat !== S.f.chat) return false;
   if (S.f.acct && !g.items.some(function (e) { return (e.account || 'personal') === S.f.acct; })) return false;
+  if (!S.f.q && !g.items.some(function (e) { return acctOn(e.account); })) return false;
   if (tabView() && S.f.tab && !g.items.some(tabOk)) return false;
   if (!(!S.f.plat || g.items.some(function (e) { return (e.account === 'slack') === (S.f.plat === 'slack'); }))) return false;
   if (!S.f.q) return true;
@@ -1166,8 +1177,7 @@ function pileList(p) {
 // Gmail counts unread INCOMING mail. His chases are emails he sent, so they never count here
 // (Owen, 23 Nov: Gmail said 14, the page said 42).
 function inMail(e) { return e.kind === 'in'; }
-function acctUnread(a) { return ((S.data && S.data.emails) || []).filter(function (e) { return inMail(e) && (!tabView() || tabOk(e)) && (e.account || 'personal') === a && !isRead(e); }).length; }
-function unreadCount(p) { return groups().filter(function (g) { return (p === 'all' ? g.items.some(inMail) : g.pile === p) && (!S.f.acct || g.items.some(function (e) { return (e.account || 'personal') === S.f.acct; })) && (!S.f.plat || g.items.some(function (e) { return (e.account === 'slack') === (S.f.plat === 'slack'); })); }).reduce(function (s, g) { return s + g.unread.filter(p === 'all' ? function (e) { return inMail(e) && tabOk(e); } : function () { return true; }).length; }, 0); }
+function unreadCount(p) { return groups().filter(function (g) { return (p === 'all' ? g.items.some(inMail) : g.pile === p) && g.items.some(function (e) { return acctOn(e.account); }) && (!S.f.acct || g.items.some(function (e) { return (e.account || 'personal') === S.f.acct; })) && (!S.f.plat || g.items.some(function (e) { return (e.account === 'slack') === (S.f.plat === 'slack'); })); }).reduce(function (s, g) { return s + g.unread.filter(p === 'all' ? function (e) { return inMail(e) && tabOk(e); } : function () { return true; }).length; }, 0); }
 function current() { return groups().filter(function (g) { return g.id === S.open; })[0] || null; }
 function pileOf(k) { return PILES.filter(function (p) { return p.key === k; })[0] || PILES[1]; }
 
@@ -3302,8 +3312,7 @@ function list() {
     + '<button class="iconbtn' + (S.refreshing ? ' spin' : '') + '" onclick="refresh()" title="Check Gmail now">' + I.refresh + '</button></div>'
     + '<div class="filters"><div class="search">' + I.search + '<input id="q" placeholder="Search sender, subject, words" value="' + esc(S.f.q) + '"></div>'
     + (all ? '<div class="chips">' + emSeg() : '<div class="chips">') + (all && EM.by !== 'new' ? '' : '<button class="fchip' + (uRead() ? ' on' : '') + '" onclick="setF(\'' + uKey() + '\',true)">Unread</button><button class="fchip' + (!uRead() ? ' on' : '') + '" onclick="setF(\'' + uKey() + '\',false)">All</button>')
-    + '</div><div class="chips acctbar"><button class="achip' + (!S.f.acct ? ' on' : '') + '" onclick="setF(\'acct\',\'\')">All inboxes</button>'
-    + Object.keys(ACCOUNTS).map(function (a) { var n = acctUnread(a); return '<button class="achip' + (S.f.acct === a ? ' on' : '') + '" style="--c:' + ACCOUNTS[a].color + '" onclick="setF(\'acct\',\'' + js(a) + '\')"><span class="dot" style="background:' + ACCOUNTS[a].color + '"></span>' + ACCOUNTS[a].label + (n ? '<b>' + n + '</b>' : '') + '</button>'; }).join('')
+    + '</div><div class="acctbar">' + (S.f.acct ? '<div class="offbar"><button class="btn sm ghost" onclick="setF(\'acct\',\'\')">Only ' + ((ACCOUNTS[S.f.acct] || {}).label || 'one inbox') + '. Show all</button></div>' : offBar())
 
     + (all && EM.by !== 'new' ? '' : '<select class="fsel" onchange="setF(\'chat\',this.value)"><option value="">Any project</option>' + chats.map(function (c) { return '<option value="' + esc(c) + '"' + (S.f.chat === c ? ' selected' : '') + '>' + esc(chatShort(c)) + '</option>'; }).join('') + '</select>') + '</div>' + (tabView() ? tabBar() : '') + '</div>';
   var errs = ((S.data && S.data.errors) || []).concat((S.data && S.data.last && S.data.last.errors) || []);
@@ -3337,13 +3346,13 @@ var EM_SECS = [['reply', 'Reply', 'var(--reply)'], ['todo', 'Jobs', '#ff9f43'], 
 function emBy(v) { EM.by = v; try { localStorage.setItem('inbox-email', v); } catch (e) {} S.sel = {}; S.open = null; S.phoneOpen = false; render(); }
 function emSeg() { return '<div class="seg">' + [['sort', 'Sorted'], ['proj', 'By project'], ['new', 'Newest']].map(function (x) { return '<button class="' + (EM.by === x[0] ? 'on' : '') + '" onclick="emBy(\'' + js(x[0]) + '\')">' + x[1] + '</button>'; }).join('') + '</div>'; }
 function emFolders() { return '<div class="emf">' + ['sent', 'drafts', 'trash'].map(function (b) { return '<button class="btn sm ghost" onclick="FD.open=null;go(\'box:' + b + '\')">' + BOXES[b] + '</button>'; }).join('') + '</div>'; }
-function emUnread() { return ((S.data && S.data.emails) || []).filter(function (e) { return inMail(e) && !isRead(e); }).length; }
+function emUnread() { return ((S.data && S.data.emails) || []).filter(function (e) { return inMail(e) && !isRead(e) && acctOn(e.account); }).length; }
 function emProj(g) { var e = g.items[0]; return e.project || (e.account === 'tez' ? 'TEZ' : e.account === 'songdrafts' ? 'songdrafts' : 'General TO DOs'); }
 function emSecs(l) {
   var by = {}, out = [], put = function (k, title, color, g) { if (!by[k]) { by[k] = { key:k, title:title, color:color, l:[] }; out.push(by[k]); } by[k].l.push(g); };
   l.forEach(function (g) {
     // The one that is open stays where it was, even once it counts as read.
-    var ws = wipState(g.items[0]), k = ws || (!g.unread.length && g.id !== S.open && g.pile !== 'todo' ? 'read' : g.pile === 'chase' || g.pile === 'promise' ? 'wait' : g.pile === 'new' ? 'reply' : g.pile);
+    var ws = wipState(g.items[0]), k = ws || (!g.unread.length && g.id !== S.open && g.pile !== 'todo' ? 'read' : g.pile === 'chase' || g.pile === 'promise' ? 'wait' : g.pile === 'new' || g.pile === 'reply' ? (autoMail(g.items[0]) ? 'learn' : 'reply') : g.pile);
     if (EM.by === 'proj' && !/^(read|wip|finished)$/.test(k)) { var p = emProj(g); return put('p:' + p, p === 'General TO DOs' ? 'Everything else' : chatShort(p), CHAT_COLOURS[p] || 'var(--faint)', g); }
     var x = EM_SECS.filter(function (z) { return z[0] === k; })[0]; put(k, x[1], x[2], g);
   });
@@ -3354,7 +3363,7 @@ function emSec(x) {
   var shut = EM.shut[x.key], k = esc(x.key), q = '\'' + k.replace(/'/g, '') + '\'', cap = EM.more[x.key] ? 9999 : 40, all = x.l.every(function (g) { return S.sel[g.id]; });
   var act = function (kind, icon, label) { return '<button class="btn sm ghost" onclick="emDo(\'' + js(kind) + '\',' + q + ')">' + icon + '<span>' + label + '</span></button>'; };
   return '<section class="ems"><div class="emh"><span class="ck' + (all ? ' show' : '') + '" role="checkbox" aria-checked="' + all + '" aria-label="Tick all in ' + esc(x.title) + '" onclick="emTick(' + q + ')"></span><button class="emt" aria-expanded="' + !shut + '" onclick="EM.shut[' + q + ']=' + (shut ? 0 : 1) + ';render()"><span class="dot" style="background:' + x.color + '"></span><b>' + esc(x.title) + '</b><span class="cln">' + x.l.length + '</span><i>' + (shut ? 'Show' : 'Hide') + '</i></button><span style="flex:1"></span>'
-    + (x.key === 'read' ? '' : act('copy', I.copy, S.copyBusy === 'many' ? 'Getting them' : /^p:/.test(x.key) && x.title !== 'Everything else' ? 'Copy for ' + esc(x.title) : 'Copy for Claude') + act('done', I.check, 'Done') + (x.key === 'noise' ? act('bin', I.bin, 'Bin') : '')) + '</div>'
+    + (x.key === 'read' ? act('copy', I.copy, 'Copy') + act('unread', I.gmail, 'Unread') : act('copy', I.copy, S.copyBusy === 'many' ? 'Getting them' : /^p:/.test(x.key) && x.title !== 'Everything else' ? 'Copy for ' + esc(x.title) : 'Copy for Claude') + act('unread', I.gmail, 'Unread') + act('done', I.check, 'Done') + act('bin', I.bin, 'Bin')) + '</div>'
     + (shut ? '' : x.l.slice(0, cap).map(mailRow).join('') + (x.l.length > cap ? '<button class="btn sm ghost" onclick="EM.more[' + q + ']=1;render()">Show all ' + x.l.length + '</button>' : '')) + '</section>';
 }
 function emGet(key) { return emSecs(pileList('all')).filter(function (x) { return x.key === key; })[0]; }
@@ -3917,8 +3926,18 @@ setInterval(function () {
  * Clear lists everything not dealt with. Nothing leaves it by being opened: only Task, Done, Bin or Read later moves it.
  * Ticks work across groups. Nothing here sends anything.
  */
-var HIDDEN_ACCTS = { slack:1, rt:1 }; // Owen, 27 Dec: "we can remove Slack and also my RideTandem inbox"
-var CL = { sel:{}, open:null, cur:null, acct:'', shut:{ tasks:1, opened:1 }, done:0, last:null };
+var HIDDEN_ACCTS = { slack:1 }; // Owen, 27 Dec: "we can remove Slack". 29 Dec: "RideTandem should be in it, and I want to be able to turn on and off inboxes".
+// Which inboxes are switched off, remembered on this device. Off hides them from the Board, Email, tasks and every count. Search and the menu's own inbox links still reach them.
+var OFF = (function () { try { return JSON.parse(localStorage.getItem('inbox-off') || '{}') || {}; } catch (e) { return {}; } })();
+function acctOn(a) { a = a || 'personal'; return !ACCOUNTS[a] || !OFF[a] || (S.view !== 'board' && S.f.acct === a); }
+function offSave(o) { OFF = o; try { localStorage.setItem('inbox-off', JSON.stringify(o)); } catch (e) {} S.f.acct = ''; CL.sel = {}; TK.sel = {}; S.sel = {}; render(); }
+function offTap(a) { var o = Object.assign({}, OFF); if (o[a]) delete o[a]; else o[a] = 1; if (Object.keys(ACCOUNTS).every(function (k) { return o[k]; })) return toast('Keep one inbox on', true); offSave(o); }
+function offOnly(a) { var o = {}; Object.keys(ACCOUNTS).forEach(function (k) { if (k !== a) o[k] = 1; }); offSave(o); }
+function offBar() {
+  var ks = Object.keys(ACCOUNTS), off = ks.filter(function (k) { return OFF[k]; });
+  return '<div class="offbar" role="group" aria-label="Inboxes on or off">' + ks.map(function (k) { return '<span class="offc' + (OFF[k] ? '' : ' on') + '" style="--c:' + ACCOUNTS[k].color + '"><button aria-pressed="' + !OFF[k] + '" title="Turn ' + ACCOUNTS[k].label + (OFF[k] ? ' on' : ' off') + '" onclick="offTap(\'' + js(k) + '\')"><i></i>' + ACCOUNTS[k].label + '</button>' + (off.length === ks.length - 1 && !OFF[k] ? '' : '<button class="offo" title="Show only ' + ACCOUNTS[k].label + '" onclick="offOnly(\'' + js(k) + '\')">only</button>') + '</span>'; }).join('') + (off.length ? '<button class="btn sm ghost" onclick="offSave({})">All on</button>' : '') + '</div>';
+}
+var CL = { sel:{}, open:null, cur:null, shut:{ tasks:1, opened:1 }, done:0, last:null };
 function flat(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
 function bareSubject(s) { return flat(String(s || '').replace(/^((re|fwd?):\s*)+/i, '')); }
 // The same email landing in two of his inboxes, or ten copies of one alert, is one row. Every copy goes with it.
@@ -3951,16 +3970,18 @@ function wipState(e) {
 function autoMail(e) {
   var f = String(e.from_email || '').toLowerCase(), n = e.from_name || '', s = e.subject || '', mine = {};
   try { mine = JSON.parse(localStorage.getItem('inbox-myreply') || '{}'); } catch (x) {}
+  if (!mine[e.id] && /^your songdrafts plan has ended/i.test(s)) return true;
   if (mine[e.id] || e.why === 'Your rule' || /@(songdrafts|wearetez)\.com$|^(ojm221100|songdraftsapp)@gmail\.com$|comments-noreply@docs\.google\.com/.test(f)) return false;
   if (/^(automatic reply|auto-?reply|out of (the )?office)\b/i.test(s)) return true;
   if (/^((.*[-+._])?(no-?reply|do-?not-?reply)|notifications?|news|newsletters?|marketing|mailer|updates?|alerts?|routine|receipts?|invoice([-+].*)?|position-tracking|customer\.?services?)@/.test(f) || /@(e|em|email|mail|news|mailer|marketing)\.[^.]+\.[^.]+$|\.brevosend\.com$/.test(f)) return true;
   if (/^re:/i.test(s)) return false;
+  if (/\b(payment (of .{1,40} )?(was |has been )?received|holding commission|order confirmation|receipt (for|from)|has (been )?(shipped|dispatched|delivered)|security alert)\b/i.test(s)) return true;
   return /promo/i.test(e.gmail_tab || '') || /^\S+ (from|at) \S/i.test(n);
 }
 function clSections() {
   var b = { tasks:[], reply:[], fix:[], learn:[], rest:[], opened:[], wait:[], finished:[], wip:[] };
   ((S.data && S.data.emails) || []).forEach(function (e) {
-    if (CL.acct && (e.account || 'personal') !== CL.acct) return;
+    if (!acctOn(e.account)) return;
     // These two stay up whether or not the email was archived or read: finished only goes when he ticks it.
     var ws = wipState(e); if (ws && e.kind !== 'chase') return void b[ws].push(e);
     if (e.status && e.status !== 'open') return;
@@ -3980,7 +4001,9 @@ function clSections() {
 }
 function clCount() { return clSections().reduce(function (n, s) { return n + (s.count ? s.rows.length : 0); }, 0); }
 function clAll() { var o = []; clSections().forEach(function (s) { o = o.concat(s.rows); }); return o; }
-function clVisible() { var o = []; clSections().forEach(function (s) { if (s.key !== 'tasks' && (s.drop || (s.key === 'opened' && BD.opened))) bdCards(s).forEach(function (c) { o = o.concat(c.rows); }); }); return o; }
+function clVisible() {
+  if (BD.look !== 'tiles' && S.view === 'board') { var o1 = [], c1 = BD.tab === 'tasks' ? { key:'tasks', rows:clRowsOf(taskList().filter(function (t) { return t.level === 'ask'; })) } : clSections().filter(function (s) { return s.key === BD.tab; })[0]; bdCards(c1).forEach(function (c) { if (c.rows.length === 1 || BD.x[c1.key + '|' + c.k]) o1 = o1.concat(c.rows); }); return o1; }
+  var o = []; clSections().forEach(function (s) { if (s.key !== 'tasks' && (s.drop || (s.key === 'opened' && BD.opened))) bdCards(s).forEach(function (c) { o = o.concat(c.rows); }); }); return o; }
 function clTicked() { return clAll().filter(function (r) { return CL.sel[r.k]; }); }
 /**
  * The board (27 Dec 2026, Owen: "i want this tool to be like motion and trello ... too many tabs", and "you used to have
@@ -3988,7 +4011,7 @@ function clTicked() { return clAll().filter(function (r) { return CL.sel[r.k]; }
  * Five sections: Reply, Tasks, Fix, To read, Noise. One card per person (Fix: one per chat). Drag a card to re-sort it.
  * A card opens beside the board with the normal reply box. His day is planned across the top from his calendar.
  */
-var BD = { task:null, chain:null, opened:false, more:{}, wait:{} };
+var BD = { look:(function () { try { return localStorage.getItem('inbox-look') || 'list'; } catch (e) { return 'list'; } })(), tab:'reply', x:{}, task:null, chain:null, opened:false, more:{}, wait:{} };
 // What the server last sent, with anything he changed in the last minute on top, so a sync never flicks it back.
 function bdData() {
   var b = (S.data && S.data.board) || {}, ch = (b.chains || []).slice(), place = Object.assign({}, b.place);
@@ -4001,12 +4024,16 @@ function bdData() {
 function bdPlace(k) { if (!bdPlace.c || bdPlace.at !== S.data.board || bdPlace.n !== BD.n) { bdPlace.c = bdData().place; bdPlace.at = S.data.board; bdPlace.n = BD.n; } return bdPlace.c[k] || {}; }
 BD.n = 0;
 function bdSet(key, p) { var was = (BD.wait[key] || {}).p || {}; BD.wait[key] = { p:Object.assign({}, was, p), at:Date.now() }; BD.n++; render(); api('boardPlace', { key:key, level:p.l, mins:p.m }).catch(fail); }
+// Emails Claude sends him that want an answer (29 Dec: "some of them aren't even tasks"). Not tasks: one line per project, to copy or answer together.
+var ASK_RE = /\b(yes or no|quick (yes|question)|(your|need your) (decision|words needed|questions)|one line needed|your words needed|just reply|says yes to|short pastes|say yes|shall i|outstanding)\b|^to review:|^\d+ of \d+,|^check in next week|^task \d+ of \d+/i;
+function isAsk(e) { return e.category === 'todo' && ASK_RE.test(bareSubject(e.subject)) && (/^(ojm221100|songdraftsapp)@gmail\.com$/i.test(e.from_email || '') || /^mako\b/i.test(e.from_name || '')); }
+function askFor(e) { var s = e.subject || ''; return /lazy ?gecko/i.test(s) ? 'Lazy Gecko' : e.account === 'songdrafts' || /songdrafts|cohort|creator|reddit|reed/i.test(s) ? 'songdrafts' : /\btez\b|fiora|ricardo/i.test(s) ? 'TEZ' : /\bmoon\b/i.test(s) ? 'Moon' : 'other'; }
 function bdCards(s) {
   var by = {}, out = [];
   s.rows.forEach(function (r) {
     var e = r.e, own = /^(ojm221100|songdraftsapp)@gmail\.com$/i.test(e.from_email || '');
-    var k = s.key === 'fix' ? 'fix|' + (e.project || '') : own ? r.k : String(e.from_email || '').toLowerCase(), c = by[k];
-    if (!c) { c = by[k] = { rows:[], e:e, who:s.key === 'fix' ? (e.project ? chatShort(e.project) + ' chat' : 'No chat yet') : String(e.from_name || e.from_email || '').split(' <')[0] }; out.push(c); }
+    var ask = isAsk(e) ? askFor(e) : '', pre = s.key === 'tasks' && !own && !ask ? (bareSubject(e.subject).match(/^([^:]{4,40}):/) || [])[1] : '', k = s.key === 'fix' ? 'fix|' + (e.project || '') : ask ? 'ask|' + ask : own || (s.key === 'tasks' && !pre) ? r.k : pre ? 'pre|' + e.from_email + '|' + pre.toLowerCase() : String(e.from_email || '').toLowerCase(), c = by[k];
+    if (!c) { c = by[k] = { k:k, rows:[], e:e, who:ask && s.key !== 'fix' ? 'Claude, ' + ask : pre || (s.key === 'fix' ? (e.project ? chatShort(e.project) + ' chat' : 'No chat yet') : String(e.from_name || e.from_email || '').split(' <')[0]) }; out.push(c); }
     c.rows.push(r);
   });
   return out;
@@ -4014,8 +4041,9 @@ function bdCards(s) {
 function boardView() {
   if (S.loading || !S.data) return '<main class="bdpage"><div class="bdst"><b>' + (!S.loading ? 'Could not get your emails' : S.loadSlow ? 'Still loading, the connection is slow' : 'Getting your latest emails…') + '</b>' + (!S.loading || S.loadSlow ? '<button class="btn sm pri" onclick="location.reload()">Try again</button>' : '') + '</div><div class="bd">' + '<div class="bdcol"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>'.repeat(5) + '</div></main>';
   tvLoad(); setTimeout(qaPreview, 0);
+  if (BD.look !== 'tiles') return listView(clSections()) + bdDrawer();
   var secs = clSections(), h = '<main class="bdpage"><div class="bdtop"><div class="bdadd">' + qaForm() + '</div><button class="btn sm" onclick="chainNew()">Steps in order</button>'
-    + (TV.pend ? '<button class="btn sm" onclick="tvUndo()">Undo</button>' : S.undo.length ? '<button class="btn sm" onclick="undoLast()">Undo</button>' : '') + '<button class="btn sm pri" onclick="fxStart()">Focus</button></div>' + dayStrip(secs) + wipStrip(secs[6]) + wipStrip(secs[7]) + '<div class="bd" data-keep="bd">';
+    + (TV.pend ? '<button class="btn sm" onclick="tvUndo()">Undo</button>' : S.undo.length ? '<button class="btn sm" onclick="undoLast()">Undo</button>' : '') + '<button class="btn sm pri" onclick="fxStart()">Focus</button><button class="btn sm ghost" onclick="bdLook(\'list\')">List</button></div>' + offBar() + dayStrip(secs) + wipStrip(secs[6]) + wipStrip(secs[7]) + '<div class="bd" data-keep="bd">';
   secs.forEach(function (s) { if (s.drop) h += s.key === 'tasks' ? bdTaskCol(s) : bdMailCol(s); });
   h += '</div>';
   var op = secs[5].rows.length;
@@ -4088,6 +4116,67 @@ function svCopy(p) {
       return (i + 1) + '. ' + (svWords(x) || 'Video') + (x.d ? '\n   ' + x.d.replace(/\s+/g, ' ') : '') + x.vids.map(function (v) { return '\n   ' + v.u + (v.cap ? ' (' + v.cap.slice(0, 200) + ')' : ''); }).join('') + svUrls(x).map(function (u) { return '\n   ' + u; }).join('') + ((x.pics || []).length ? '\n   Picture on the card: ' + x.url : ''); }).join('\n') + '\n' : ''; }).join('');
   copyText(out, l.length + ' copied for ' + p);
 }
+// ---- The calm list (29 Dec 2026, Owen: "a little bit overwhelming, just having them all as tiles", and "emails get grouped ... copy from
+// multiple emails with one click and then delete them all, or mark as unread"). One section at a time, one line per person. ----
+function bdLook(v) { BD.look = v; try { localStorage.setItem('inbox-look', v); } catch (e) {} render(); }
+function lsTab(k) { BD.tab = k; CL.sel = {}; TK.sel = {}; CL.cur = null; render(); }
+function lsX(k) { if (BD.x[k]) delete BD.x[k]; else BD.x[k] = 1; render(); }
+function listView(secs) {
+  var tl = taskList(), n = function (s) { return s.key === 'tasks' ? tkReal(tl).length : s.rows.length; }, s = secs.filter(function (x) { return x.key === BD.tab; })[0] || secs[0], wn = unreadCount('chase');
+  var foot = function (k, l, x) { return x ? '<button class="btn sm ghost' + (BD.tab === k ? ' on' : '') + '" onclick="lsTab(\'' + k + '\')">' + x + ' ' + l + '</button>' : ''; };
+  return '<main class="bdpage ls"><div class="bdtop"><div class="bdadd">' + qaForm() + '</div>' + (TV.pend ? '<button class="btn sm" onclick="tvUndo()">Undo</button>' : S.undo.length ? '<button class="btn sm" onclick="undoLast()">Undo</button>' : '') + '<button class="btn sm pri lsfx" onclick="fxStart()">Focus</button></div>' + offBar()
+    + '<div class="lstabs" role="tablist">' + secs.filter(function (x) { return x.drop; }).map(function (x) { return '<button role="tab" aria-selected="' + (x.key === s.key) + '" class="' + (x.key === s.key ? 'on' : '') + '" style="--c:' + x.color + '"' + bdDropAttr(x.drop) + ' onclick="lsTab(\'' + x.key + '\')">' + x.title + '<span>' + n(x) + '</span></button>'; }).join('') + '</div>'
+    + (BD.day ? dayStrip(secs) : '') + '<div class="lsl" data-keep="ls-' + s.key + '">' + (s.key === 'tasks' ? lsTasks(tl) : lsMail(s)) + '</div>'
+    + '<div class="bdfoot lsf">' + foot('finished', 'finished for you', secs[6].rows.length) + foot('wip', 'being worked on', secs[7].rows.length) + (wn ? '<button class="btn sm ghost" onclick="go(\'chase\')">' + wn + ' waiting on other people</button>' : '') + foot('opened', 'opened, never finished', secs[5].rows.length)
+    + '<span style="flex:1"></span><button class="btn sm ghost lsfp" onclick="fxStart()">Focus</button><button class="btn sm ghost' + (BD.day ? ' on' : '') + '" onclick="BD.day=!BD.day;render()">Plan my day</button><button class="btn sm ghost" onclick="chainNew()">Steps in order</button><button class="btn sm ghost" onclick="bdLook(\'tiles\')">Tiles</button></div></main>';
+}
+function lsBtn(fn, icon, label, cls) { return '<button class="btn sm ghost ' + (cls || '') + '" title="' + label + '" aria-label="' + label + '" onclick="event.stopPropagation();' + fn + '">' + icon + '<span>' + label + '</span></button>'; }
+function lsMail(s) {
+  var cards = bdCards(s), all = s.rows.length && s.rows.every(function (r) { return CL.sel[r.k]; }), cap = BD.more[s.key] ? 9999 : 40, q = function (k) { return "lsAll('" + k + "','" + s.key + "')"; };
+  if (!cards.length) return '<div class="bdnone">' + (s.none || 'Nothing here') + '</div>';
+  return '<div class="lsh"><span class="ck' + (all ? ' show' : '') + '" role="checkbox" aria-checked="' + !!all + '" aria-label="Tick all" onclick="clTickAll(\'' + s.key + '\')"></span><b>' + (s.drop ? 'All ' + s.rows.length : s.title + ', ' + s.rows.length) + '</b><span style="flex:1"></span>' + lsBtn(q('copy'), I.copy, S.copyBusy === 'many' ? 'Getting them' : 'Copy all') + (s.key === 'opened' ? lsBtn(q('unread'), I.gmail, 'Mark unread') : '') + lsBtn(q('done'), I.check, 'Done with all') + (s.key === 'finished' || s.key === 'wip' ? '' : lsBtn(q('bin'), I.bin, 'Bin all')) + '</div>'
+    + cards.slice(0, cap).map(function (c) { return lsRow(c, s.key); }).join('') + (cards.length > cap ? '<button class="btn sm ghost" onclick="BD.more[\'' + js(s.key) + '\']=true;render()">Show all ' + cards.length + '</button>' : '');
+}
+function lsAll(kind, key) {
+  var r = clSections().filter(function (x) { return x.key === key; })[0].rows; if (!r.length) return;
+  if (kind === 'copy') return copyThings(r.map(function (x) { return { rows:clBodies(x) }; }), r);
+  clDo(kind, r);
+}
+// One line per person. A group opens in place, with its own Copy, Unread, Done and Bin for the lot.
+function lsRow(c, sec) {
+  var ks = c.rows.map(function (r) { return r.k; }), id = js(ks[0]), many = c.rows.length > 1, xk = sec + '|' + c.k, open = many && BD.x[xk], sel = ks.every(function (k) { return CL.sel[k]; }), some = !sel && ks.some(function (k) { return CL.sel[k]; }), e = c.e, act = function (k) { return "bdDo('" + k + "','" + id + "','" + sec + "')"; };
+  var ready = c.rows.some(function (r) { return r.items.some(function (x) { return (x.draft_text || '').trim(); }); }), sub = function (r) { return esc(bareSubject(r.e.subject) || '(no subject)') + (r.items.length > 1 ? ' <i>\u00d7' + r.items.length + '</i>' : ''); };
+  var gs = function (r) { var g = guessOf(r.ids.map(function (i) { return 'mail:' + i; })); return g ? '<em class="gs">' + (g.sure === 'know' ? 'Done: ' : 'Looks done: ') + esc(g.why) + '</em>' : ''; };
+  var h = '<article class="lr' + (sel ? ' sel' : '') + (!many && CL.cur === ks[0] ? ' cur' : '') + (open ? ' open' : '') + '" draggable="true" ondragstart="bdDrag(event,\'' + id + '\',\'' + sec + '\')" ondragend="document.body.classList.remove(\'dragging\')"><div class="lrh"><span class="ck' + (sel ? ' show' : some ? ' some' : '') + '" role="checkbox" aria-checked="' + sel + '" aria-label="Tick ' + esc(c.who) + '" onclick="event.stopPropagation();bdTick(\'' + id + '\',\'' + sec + '\',event)"></span>'
+    + '<button class="lrm"' + (many ? ' aria-expanded="' + !!open + '" onclick="lsX(' + tkQ(xk) + ')"' : ' id="cl-' + esc(ks[0]) + '" onclick="clOpen(\'' + id + '\',event)"') + '><span class="lrw"><u style="background:' + (ACCOUNTS[e.account || 'personal'] || ACCOUNTS.personal).color + '" title="' + (ACCOUNTS[e.account || 'personal'] || ACCOUNTS.personal).label + '"></u><span class="lrn">' + esc(c.who) + '</span>' + (many ? '<span class="badge">' + c.rows.length + '</span>' : '') + '</span><span class="lrs">' + sub(c.rows[0]) + (many ? ' <i>and ' + (c.rows.length - 1) + ' more</i>' : gs(c.rows[0])) + (ready ? '<em class="gs">Reply written</em>' : '') + '</span></button><span class="clago">' + ago(e.received_at) + '</span>'
+    + '<span class="lra">' + lsBtn(act('copy'), I.copy, 'Copy for Claude') + (sec === 'finished' || sec === 'wip' ? '' : lsBtn(act('bin'), I.bin, many ? 'Bin all ' + c.rows.length : 'Bin')) + '</span><button class="tkdone" title="' + (many ? 'Done with all ' + c.rows.length : 'Done') + '" aria-label="' + (many ? 'Done with all ' + c.rows.length : 'Done') + '" onclick="event.stopPropagation();' + act('done') + '">' + I.check + '</button></div>';
+  if (open) h += '<div class="lrx"><div class="lrb">' + lsBtn(act('copy'), I.copy, 'Copy all ' + c.rows.length) + lsBtn(act('unread'), I.gmail, 'Mark unread') + (sec === 'reply' || sec === 'learn' || sec === 'rest' || sec === 'fix' ? lsBtn(act('task'), PILE_ICON.todo, 'Make tasks') : '') + lsBtn(act('done'), I.check, 'Done with all') + (sec === 'finished' || sec === 'wip' ? '' : lsBtn(act('bin'), I.bin, 'Bin all ' + c.rows.length)) + '</div>'
+    + c.rows.map(function (r) { var k = js(r.k); return '<div class="lri' + (CL.cur === r.k ? ' cur' : '') + '"><span class="ck' + (CL.sel[r.k] ? ' show' : '') + '" role="checkbox" aria-checked="' + !!CL.sel[r.k] + '" aria-label="Tick" onclick="clTick(\'' + k + '\',event)"></span><button class="lrm" id="cl-' + esc(r.k) + '" onclick="clOpen(\'' + k + '\',event)"><span class="lrs">' + sub(r) + gs(r) + '</span></button><span class="clago">' + ago(r.e.received_at) + '</span><button class="tkdone" title="Done with this one" aria-label="Done with this one" onclick="clOne(\'done\',\'' + k + '\')">' + I.check + '</button></div>'; }).join('') + '</div>';
+  return h + '</article>';
+}
+// Tasks: real ones by when, then Claude's questions, one line per project. Later stays folded.
+function lsTasks(l) {
+  var asks = clRowsOf(l.filter(function (t) { return t.level === 'ask'; })), h = guessBox(l), real = tkReal(l);
+  if (!real.length && !asks.length && !h) return '<div class="bdnone">' + (TV.notes ? 'Nothing to do' : 'Getting your tasks') + '</div>';
+  TK_LEVELS.forEach(function (g) {
+    var x = l.filter(function (t) { return t.level === g[0]; }), k = 'lv' + g[0], shut = g[0] === 'later' && !BD.x[k]; if (!x.length) return;
+    h += '<div class="lsv"' + bdDropAttr('lv:' + g[0]) + '><div class="lsh"><b>' + g[1] + ' <i>' + x.length + '</i></b><span style="flex:1"></span>' + (g[0] === 'later' ? '<button class="btn sm ghost" onclick="lsX(\'' + k + '\')">' + (shut ? 'Show' : 'Hide') + '</button>' : lsBtn("tkCopyLv('" + g[0] + "')", I.copy, 'Copy all')) + '</div>' + (shut ? '' : lsLevel(x)) + '</div>';
+  });
+  if (asks.length) h += '<div class="lsv"><div class="lsh"><b>Questions from Claude <i>' + asks.length + '</i></b></div>' + bdCards({ key:'tasks', rows:asks }).map(function (c) { return lsRow(c, 'tasks'); }).join('') + '</div>';
+  return h;
+}
+// Same kind of task from one sender (four cohort applications) is one line that opens.
+function lsLevel(l) {
+  var cs = tkCards(l).filter(function (c) { return c.rows.length > 1; }), of = {}, did = {}; cs.forEach(function (c) { c.rows.forEach(function (r) { of[r.k] = c; }); });
+  return l.map(function (t) { var c = t.kind === 'mail' && of[t.id]; if (!c) return lsTask(t); if (did[c.k]) return ''; did[c.k] = 1; return lsRow(c, 'tasks'); }).join('');
+}
+function tkCards(l) { return bdCards({ key:'tasks', rows:clRowsOf(l.filter(function (t) { return t.kind === 'mail'; })) }); }
+function clRowsOf(l) { return l.map(function (t) { return t.r; }); }
+function tkCopyLv(g) { tkCopy(taskList().filter(function (t) { return t.level === g; }).map(function (t) { return t.key; })); }
+function lsTask(t) {
+  var q = tkQ(t.key), on = TK.sel[t.key], late = t.due && ymd(new Date(t.due)) < ymd(dayAdd(0)), m = t.kind === 'mail' ? t.meta : t.kind === 'wa' ? 'WhatsApp, ' + t.meta : t.src;
+  return '<article class="lr' + (on ? ' sel' : '') + '" draggable="true" ondragstart="bdDrag(event,null,' + q + ')" ondragend="document.body.classList.remove(\'dragging\')"><div class="lrh"><span class="ck' + (on ? ' show' : '') + '" role="checkbox" aria-checked="' + !!on + '" aria-label="Tick" onclick="tkTick(' + q + ')"></span><button class="lrm" onclick="tkOpen(' + q + ')"><span class="lrs t">' + esc(t.title) + '</span><span class="lrf">' + (/^owen$|^(ojm221100|songdraftsapp)@/i.test(m) ? 'Email' : esc(m)) + '</span></button>' + (t.due ? '<span class="due' + (late ? ' late' : '') + '">' + dayLabel(t.due) + '</span>' : '') + '<button class="tkdone" title="Done" aria-label="Done" onclick="tkDone(' + q + ')">' + I.check + '</button></div></article>';
+}
 function wipStrip(s) {
   return s.rows.length ? '<div class="bdst"><b><span class="dot" style="background:' + s.color + '"></span>' + s.title + '</b><div class="bdstl" data-keep="' + s.key + '">' + s.rows.map(function (r) {
     return '<span class="bdsc"><button onclick="clOpen(\'' + js(r.k) + '\',event)">' + esc(tkClean(r.e.subject) || '(no subject)') + '</button>' + (s.key === 'finished' ? '<button class="tkdone" title="Seen it" aria-label="Seen it" onclick="wipSeen(\'' + js(r.k) + '\')">' + I.check + '</button>' : '') + '</span>'; }).join('') + '</div></div>' : '';
@@ -4108,7 +4197,9 @@ function bdCard(c, sec) {
     + (open ? '<button class="bcm" onclick="BD.more[\'' + js(id) + '\']=true;render()">' + (c.rows.length - 3) + ' more</button>' : '')
     + '<div class="bcf">' + acctTag(e.account) + (ready ? '<span class="bcr">Reply written</span>' : '') + '<span style="flex:1"></span><span class="bca">' + act('copy', I.copy, 'Copy for Claude') + act('task', PILE_ICON.todo, 'Make it a task') + act('bin', I.bin, 'Bin') + (one ? '' : act('done', I.check, 'Done with all')) + '</span></div></article>';
 }
-function bdFind(id, sec) { var s = clSections().filter(function (x) { return x.key === sec; })[0]; return s && bdCards(s).filter(function (c) { return c.rows.some(function (r) { return r.k === id; }); })[0]; }
+function bdFind(id, sec) {
+  if (sec === 'tasks') { var l = taskList(), me = l.filter(function (t) { return t.r && t.id === id; })[0]; return me && tkCards(l.filter(function (t) { return t.level === me.level; })).filter(function (c) { return c.rows.some(function (r) { return r.k === id; }); })[0]; }
+  var s = clSections().filter(function (x) { return x.key === sec; })[0]; return s && bdCards(s).filter(function (c) { return c.rows.some(function (r) { return r.k === id; }); })[0]; }
 function bdDo(kind, id, sec) { var c = bdFind(id, sec); if (c) clDo(kind, c.rows); }
 function bdTick(id, sec, ev) {
   var c = bdFind(id, sec); if (!c) return; if (ev && ev.shiftKey) return clTick(id, ev);
@@ -4117,7 +4208,7 @@ function bdTick(id, sec, ev) {
 // Tasks: the same column holds his reminders, email jobs, notes and WhatsApp promises, split by when.
 function bdTaskCol(s) {
   var l = taskList();
-  return '<section class="bdcol bdt">' + bdHead(s, l.length) + '<div class="bdlist" data-keep="tasks">' + guessBox(l) + TK_LEVELS.map(function (g) {
+  return '<section class="bdcol bdt">' + bdHead(s, tkReal(l).length) + '<div class="bdlist" data-keep="tasks">' + guessBox(l) + TK_LEVELS.concat(TK_ASK).map(function (g) {
     var x = l.filter(function (t) { return t.level === g[0]; }), cap = BD.more['t' + g[0]] ? 9999 : g[0] === 'later' ? 5 : 12;
     return '<div class="bdlv"' + bdDropAttr('lv:' + g[0]) + '><div class="bdlh">' + g[1] + '<span>' + x.length + '</span></div>' + x.slice(0, cap).map(bdTask).join('') + (x.length > cap ? '<button class="btn sm ghost" onclick="BD.more.t' + g[0] + '=true;render()">Show all ' + x.length + '</button>' : '') + '</div>';
   }).join('') + '</div></section>';
@@ -4143,7 +4234,7 @@ function bdMove(d, to) {
     var t = tkFind(d.task); if (t && t.r && t.kind === 'mail') return clDo(to, [t.r]);
     toast('That one is not an email, so it stays in Tasks', true); return render();
   }
-  var c = bdFind(d.id, d.sec), home = { reply:'reply', fix:'fix', learn:'later', rest:'noise' }[d.sec]; if (!c || to === home) return render();
+  var c = bdFind(d.id, d.sec), home = { tasks:'task', reply:'reply', fix:'fix', learn:'later', rest:'noise' }[d.sec]; if (!c || to === home) return render();
   if (lv) { c.rows.forEach(function (r) { BD.wait['mail:' + r.k] = { p:{ l:lv }, at:Date.now() }; api('boardPlace', { key:'mail:' + r.k, level:lv }).catch(fail); }); BD.n++; to = 'task'; }
   clDo(to, c.rows);
 }
@@ -4212,7 +4303,6 @@ function chainKeep() {
 function chainGone() { var o = BD.chain.old; if (!confirm('Remove these steps?')) return; chainPut(Object.assign({}, o, { gone:1 })); BD.chain = null; render(); }
 // Copies that say the same thing show once; different ones all show, so none is missed.
 function clBodies(r) { var seen = {}; return r.items.filter(function (e) { var k = flat(e.snippet).slice(0, 120); if (seen[k]) return false; seen[k] = 1; return true; }); }
-function clAcct(a) { CL.acct = a; CL.sel = {}; CL.open = null; render(); }
 function clOpen(id, ev) {
   if (ev && (ev.shiftKey || ev.metaKey)) return clTick(id, ev);
   var g = groups().filter(function (x) { return x.items.some(function (e) { return e.id === id; }); })[0]; if (!g) return;
@@ -4233,6 +4323,7 @@ function clOne(kind, id) { var r = clAll().filter(function (x) { return x.k === 
 function clMany(kind) { var r = clTicked(); if (r.length) clDo(kind, r); }
 function clDo(kind, rows) {
   if (kind === 'copy') return copyThings(rows.map(function (r) { return { rows:clBodies(r) }; }));
+  if (kind === 'unread') return clUnread(rows);
   var ids = [].concat.apply([], rows.map(function (r) { return r.ids; })), n = rows.length, was = snap(ids), vis = clVisible(), at = vis.findIndex(function (r) { return r.k === rows[0].k; });
   if ((kind === 'bin' && n > 10 && !confirm('Bin ' + n + '? They stay in Gmail\'s bin for 30 days.')) || (kind === 'done' && ids.length > 60 && !confirm('Mark ' + n + ' as done?'))) return;
   var wasOpen = rows.some(function (r) { return r.k === CL.open; });
@@ -4250,12 +4341,17 @@ function clDo(kind, rows) {
   CL.sel = {}; CL.cur = next ? next.k : null; CL.open = null; if (wasOpen) { S.open = null; S.phoneOpen = false; } render();
   undoToast({ task:n + (n === 1 ? ' task added' : ' tasks added'), later:'In To read', reply:'In Reply', noise:'In Noise', fix:'In Fix', done:n + ' done', bin:n + ' binned' }[kind]);
 }
+function clUnread(rows) {
+  var ids = [].concat.apply([], rows.map(function (r) { return r.ids; }));
+  S.data.emails.forEach(function (e) { if (ids.indexOf(e.id) >= 0) e.gmail_read = false; });
+  setStatus(ids, 'open'); CL.sel = {}; CL.open = null; S.open = null; S.phoneOpen = false; render(); toast(rows.length + ' marked unread'); api('markUnread', { ids:ids }).catch(fail);
+}
 function undoToast(msg) { toast(msg); toastBtn('Undo', undoLast, 7000); }
 function toastBtn(label, fn, ms) { var t = document.getElementById('toast'), b = document.createElement('button'); b.className = 'btn sm'; b.textContent = label; b.style.marginLeft = '10px'; b.onclick = function () { t.className = 'toast'; fn(); }; t.appendChild(b); clearTimeout(toast.t); toast.t = setTimeout(function () { t.className = 'toast'; }, ms); }
 function barBtn(kind, icon, label, pri) { return '<button class="btn' + (pri ? ' pri' : '') + '" onclick="' + kind + '">' + icon + label + '</button>'; }
 function clBulk(b) {
   var m = clTicked(), t = taskList().filter(function (x) { return TK.sel[x.key]; }), n = m.length + t.length; b.className = 'bulk' + (n ? ' show' : ''); if (!n) { b.innerHTML = ''; return; }
-  b.innerHTML = '<b>' + n + ' ticked</b>' + barBtn('bdCopy()', I.copy, S.copyBusy === 'many' ? 'Getting them…' : 'Copy for Claude', 1) + (m.length ? barBtn('clMany(\'task\')', I.check, 'Make tasks') + barBtn('clMany(\'later\')', I.book, 'To read') : '')
+  b.innerHTML = '<b>' + n + ' ticked</b>' + barBtn('bdCopy()', I.copy, S.copyBusy === 'many' ? 'Getting them…' : 'Copy for Claude', 1) + (m.length ? barBtn('clMany(\'task\')', I.check, 'Make tasks') + barBtn('clMany(\'later\')', I.book, 'To read') + barBtn('clMany(\'unread\')', I.gmail, 'Unread') : '')
     + barBtn('bdDone()', I.dotc, 'Done') + (m.length ? '<button class="btn danger" onclick="clMany(\'bin\')">' + I.bin + 'Bin</button>' : '') + '<button class="btn ghost" onclick="CL.sel={};TK.sel={};render()">Cancel</button>';
 }
 
@@ -4296,17 +4392,22 @@ function tkClean(s) { s = bareSubject(s).replace(/^(your task|your decision|one 
 function taskList() {
   var out = []; if (!S.data) return out;
   (S.data.reminders || []).forEach(function (x) { out.push({ key:'rem:' + x.id, kind:'rem', id:x.id, x:x, title:x.title, src:'Reminder', meta:x.list || '', body:x.body || '', t:x.made || '', due:x.due }); });
-  clRows((S.data.emails || []).filter(function (e) { return (!e.status || e.status === 'open') && (e.category === 'todo' || (e.category === 'promise' && !e.gmail_read)) && !wipState(e); })).forEach(function (r) {
+  if (!acctOn('personal')) out = [];
+  clRows((S.data.emails || []).filter(function (e) { return acctOn(e.account) && (!e.status || e.status === 'open') && (e.category === 'todo' || (e.category === 'promise' && !e.gmail_read)) && !wipState(e); })).forEach(function (r) {
     var e = r.e, p = e.category === 'promise', d = p && String(e.why || '').match(/by (\d{4}-\d{2}-\d{2})/);
-    out.push({ key:'mail:' + e.id, keys:r.ids.map(function (i) { return 'mail:' + i; }), kind:p ? 'prom' : 'mail', id:e.id, r:r, title:p ? String(e.why || e.subject).replace(/^You said you'd /, '') : tkClean(e.subject), src:p ? 'Promised' : 'Email', meta:String(e.from_name || e.from_email || e.to_email || '').split(' <')[0], body:e.snippet || '', t:e.received_at || '', due:d ? d[1] : null });
+    out.push({ ask:!p && isAsk(e), key:'mail:' + e.id, keys:r.ids.map(function (i) { return 'mail:' + i; }), kind:p ? 'prom' : 'mail', id:e.id, r:r, title:p ? String(e.why || e.subject).replace(/^You said you'd /, '') : tkClean(e.subject), src:p ? 'Promised' : 'Email', meta:String(e.from_name || e.from_email || e.to_email || '').split(' <')[0], body:e.snippet || '', t:e.received_at || '', due:d ? d[1] : null });
   });
-  (TV.notes || []).forEach(function (n) { if (n.list !== 'Recently Deleted') out.push({ key:'note:' + n.id, kind:'note', id:n.id, x:n, title:n.title || '(no title)', src:'Note', meta:'', body:noteLines(n).join('\n'), t:n.modified_at || '' }); });
-  waTasks().forEach(function (w) { out.push({ key:'wa:' + w.id, kind:'wa', id:w.id, x:w, title:w.task, src:'WhatsApp', meta:w.kind === 'self' ? 'to yourself' : w.kind === 'ask' ? (w.by || w.chat) + ' asked' : w.chat || '', body:w.text || '', t:w.ts || '' }); });
+  if (acctOn('personal')) {
+  // A note is not a task until he drags it to a day (29 Dec). They all stay in Notes and Saved.
+  (TV.notes || []).forEach(function (n) { if (n.list !== 'Recently Deleted' && bdPlace('note:' + n.id).l) out.push({ key:'note:' + n.id, kind:'note', id:n.id, x:n, title:n.title || '(no title)', src:'Note', meta:'', body:noteLines(n).join('\n'), t:n.modified_at || '' }); });
+  // One he asked and is waiting on is their job, not his.
+  waTasks().forEach(function (w) { if (w.kind !== 'waiting' || bdPlace('wa:' + w.id).l) out.push({ key:'wa:' + w.id, kind:'wa', id:w.id, x:w, title:w.task, src:'WhatsApp', meta:w.kind === 'self' ? 'to yourself' : w.kind === 'ask' ? (w.by || w.chat) + ' asked' : w.chat || '', body:w.text || '', t:w.ts || '' }); });
   (S.data.tasks || []).forEach(function (x) { if (!x.done) out.push({ key:'own:' + x.id, kind:'own', id:x.id, x:x, title:x.text, src:'Task', meta:'', body:'', t:x.created_at || '', due:x.due }); });
   bdData().chains.forEach(function (c) {
     var left = c.steps.filter(function (x) { return !x.d; }); if (!left.length) return;
     out.push({ key:'chain:' + c.id, kind:'chain', id:c.id, x:c, title:left[0].t, src:'Step ' + (c.steps.length - left.length + 1) + ' of ' + c.steps.length, meta:c.title || '', body:c.steps.map(function (x, i) { return (i + 1) + '. ' + x.t + (x.d ? ' (done)' : ''); }).join('\n'), t:c.at || '' });
   });
+  }
   return tkRank(out);
 }
 // A reason that only repeats the task ("Do the washing task pending") is not a reason, so it is not shown.
@@ -4329,6 +4430,7 @@ function tkRank(l) {
     var pl = (t.keys || [t.key]).map(bdPlace).filter(function (x) { return x.l; })[0]; if (pl) { t.level = pl.l; t.set = 1; t.rank = pl.at / -1e13; }
     t.mins = ((t.keys || [t.key]).map(bdPlace).filter(function (x) { return x.m; })[0] || {}).m || 30;
   });
+  l.forEach(function (t) { if (t.ask && !t.set) t.level = 'ask'; if (t.kind === 'prom' && t.due && ymd(new Date(t.due)) < ymd(dayAdd(-14)) && !t.set) t.level = 'later'; });
   l.forEach(function (t) { t.guess = guessOf(t.keys || [t.key]); if (t.guess) t.level = 'done'; });
   l.sort(function (a, b) { return a.rank - b.rank; });
   l.forEach(function (t) { if (t.level === 'now' && ++now > 7 && !t.set) t.level = 'week'; });
@@ -4397,7 +4499,8 @@ function tkBulk(b) {
   var n = taskList().filter(function (t) { return TK.sel[t.key]; }).length; b.className = 'bulk' + (TK.pick ? ' show' : '');
   b.innerHTML = TK.pick ? '<b>' + n + ' ticked</b><button class="btn" onclick="tkTickAll()">All</button>' + (n ? barBtn('tkCopy()', I.copy, S.copyBusy === 'many' ? 'Getting them…' : 'Copy for Claude', 1) : '') + '<button class="btn ghost" onclick="tkPick(false)">Finish</button>' : '';
 }
-var TK_LEVELS = [['now', 'Do first'], ['week', 'This week'], ['later', 'Later']];
+var TK_LEVELS = [['now', 'Do first'], ['week', 'This week'], ['later', 'Later']], TK_ASK = [['ask', 'Questions from Claude']];
+function tkReal(l) { return l.filter(function (t) { return t.level !== 'ask' && t.level !== 'done'; }); }
 function tkGroups(l, cap) {
   if (TV.sort === 'newest') { l = l.slice().sort(function (a, b) { return a.t < b.t ? 1 : -1; }); return tkSec('all', '', l, cap || 40); }
   if (TV.sort === 'date') {
@@ -4415,7 +4518,7 @@ function tkSec(key, label, l, cap) {
 function tkCount() { return ((S.data && S.data.emails) || []).length || (S.data && S.data.reminders) ? taskList().filter(function (t) { return t.level === 'now'; }).length : 0; }
 function tasksView() {
   tvLoad(); setTimeout(qaPreview, 0); var l = taskList();
-  return '<main class="home tasksv"><div class="clhead"><div><h1>Tasks</h1><div class="sub">' + l.length + ' in all. ' + macStatus() + '</div></div><span style="flex:1"></span>' + (TV.pend ? '<button class="btn sm" onclick="tvUndo()">Undo</button>' : S.undo.length ? '<button class="btn sm" onclick="undoLast()">Undo</button>' : '') + '<button class="btn sm pri" onclick="fxStart()">Focus</button></div>'
+  return '<main class="home tasksv"><div class="clhead"><div><h1>Tasks</h1><div class="sub">' + tkReal(l).length + ' in all. ' + macStatus() + '</div></div><span style="flex:1"></span>' + (TV.pend ? '<button class="btn sm" onclick="tvUndo()">Undo</button>' : S.undo.length ? '<button class="btn sm" onclick="undoLast()">Undo</button>' : '') + '<button class="btn sm pri" onclick="fxStart()">Focus</button></div>'
     + qaForm() + '<div class="tktools">' + sortSeg() + (TV.sort === 'priority' ? '<button class="btn sm ghost" onclick="tpLoad(true)">' + (TP.busy ? 'Ranking…' : 'Rank again') + '</button>' : '') + '<span style="flex:1"></span><button class="btn sm" onclick="tkPick(' + !TK.pick + ')">' + I.copy + (TK.pick ? 'Finish' : 'Copy several') + '</button></div>'
     + (l.length ? guessBox(l) + tkGroups(l.filter(function (t) { return !t.guess; })) : '<div class="empty">' + (TV.notes ? 'Nothing to do.' : 'Getting your tasks…') + '</div>') + '</main>';
 }
