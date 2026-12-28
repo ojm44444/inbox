@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="1798540000">
+<html lang="en" data-build="1798541000">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -4140,12 +4140,16 @@ function sayText(s) {
 // What he has to do, in words. The sorter writes it for email jobs; these cover the ones it never sees.
 function jobSaid(keys) { var j = (TP.data && TP.data.jobs) || {}; return keys.map(function (k) { return j[k]; }).filter(Boolean)[0] || ''; }
 function jobText(t, said) {
-  if (t.kind !== 'mail') return String(t.title).charAt(0).toUpperCase() + String(t.title).slice(1);
+  var up = function (x) { return x.charAt(0).toUpperCase() + x.slice(1); };
+  if (t.kind !== 'mail') return up(String(t.title).replace(/^(please )?remind me to /i, ''));
   if (said) return said;
   var s = String(t.title).replace(/^[^\w\u00c0-\u024f'"(\[£$]+/, '') || t.title, m;
   if ((m = s.match(/^cohort application:\s*(.+)/i))) return 'Answer ' + m[1].charAt(0).toUpperCase() + m[1].slice(1) + "'s cohort application";
   if ((m = s.match(/^(?:(.{2,20}), )?yes or no: (.+)/i))) return 'Decide: ' + (m[1] ? m[1] + ', ' : '') + m[2];
   if ((m = s.match(/^to review: (.+)/i))) return 'Check ' + m[1];
+  if ((m = s.match(/^(?:weekly |daily )?reminder\s*[:\u2013-]\s*(.+)/i))) return up(m[1]);
+  if ((m = s.match(/^(?:updated )?invitation: (.+?) @ (.+?)(?: \([^)]*\))*$/i))) return 'Say if you can make it: ' + m[1] + ', ' + m[2].replace(/ 20\d\d/, '');
+  if (/^(that|how|why|what)\b|: (what|how|why)\b/i.test(s)) return 'Read: ' + s;
   return s;
 }
 // Same kind of task from one sender (four cohort applications) is one card.
@@ -4209,7 +4213,7 @@ function bdTaskCol(s) {
 function bdTask(t) {
   var q = tkQ(t.key), on = TK.sel[t.key], late = t.due && ymd(new Date(t.due)) < ymd(dayAdd(0)), a = t.r ? t.r.e.account : '', me = /^owen\b|^(ojm221100|songdraftsapp)@/i.test(t.meta);
   var from = t.kind === 'mail' ? (me ? 'Email to yourself' : 'Email from ' + t.meta) : t.kind === 'prom' ? 'You promised' : t.kind === 'wa' ? 'WhatsApp, ' + t.meta : t.src;
-  var sub = tkWhy(t.why, t.job) || (t.kind === 'mail' ? sayText(t.body) : '');
+  var sub = tkWhy(t.why, t.job) || tkWhy(t.kind === 'mail' ? sayText(t.body) : t.kind === 'wa' && !/^\s*https?:\S+\s*$/.test(t.body) ? flat(t.body) : '', t.job + ' ' + t.title);
   return '<article class="bc bk' + (on ? ' sel' : '') + (BD.task === t.key || (t.r && S.open && CL.open === t.id) ? ' cur' : '') + '" draggable="true" ondragstart="bdDrag(event,null,' + q + ')" ondragend="document.body.classList.remove(\'dragging\')"><div class="bch">' + bdDot(a, on, t.job, 'tkTick(' + q + ')') + '<button class="bcl" title="' + esc(t.title) + '" onclick="tkOpen(' + q + ')"><span class="bcs">' + esc(t.job) + '</span>' + (sub ? '<span class="bcp">' + esc(sub) + '</span>' : '') + '</button><button class="tkdone" title="Done" aria-label="Done" onclick="tkDone(' + q + ')">' + I.check + '</button></div>'
     + '<div class="bcf"><span class="bcg">' + esc(from) + '</span>' + (t.due ? '<span class="due' + (late ? ' late' : '') + '">' + dayLabel(t.due) + '</span>' : '') + '<span style="flex:1"></span><span class="bca">' + lsBtn('tkCopy([' + q + '])', I.copy, 'Copy for Claude') + '</span></div></article>';
 }
