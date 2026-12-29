@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="1798541000">
+<html lang="en" data-build="1798550000">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -2165,7 +2165,7 @@ function delegateSend() {
   var undone = false, u = document.createElement('div'); u.className = 'toast show'; u.innerHTML = 'Sending to ' + esc(r.to) + '… <button class="btn sm">Undo</button>';
   u.querySelector('button').onclick = function () { undone = true; u.remove(); S.ask = { q:S.ask.q, r:Object.assign(r, { draft:t }) }; render(); toast('Not sent'); };
   S.ask = {}; render(); document.body.appendChild(u);
-  setTimeout(function () { if (undone) return; u.remove(); api('delegateSend', { account:r.account, threadId:r.threadId, to:r.to, subject:r.subject, msgId:r.msgId, text:t }).then(function () { toast('Sent to ' + r.to); load('load'); }).catch(function (e) { S.ask = { q:'', r:Object.assign(r, { draft:t }) }; render(); toast('Did not send: ' + e.message, true); }); }, 5000);
+  setTimeout(function () { if (undone) return; u.remove(); api('delegateSend', { account:r.account, threadId:r.threadId, to:r.to, subject:r.subject, msgId:r.msgId, text:t }).then(function (x) { if (!sentShows(x)) toast('Sent to ' + r.to); load('load'); }, function (e) { S.ask = { q:'', r:Object.assign(r, { draft:t }) }; render(); sendOops(e); }); }, 5000);
 }
 function openEmail(id) { var g = groups().filter(function (x) { return x.items.some(function (e) { return e.id === id; }); })[0]; if (!g) return; S.f.unread = false; openFrom(g.pile, g.id); }
 
@@ -2299,7 +2299,7 @@ function waSendIt() {
     api('waSend', { chat:id, text:text }).then(function () {
       toast('Sent'); msg.pending = false; var row = waRow(id); if (row) setStatus([row], 'done');
       setTimeout(function () { waHist(id); }, 4000); setTimeout(function () { waHist(id); }, 15000);
-    }).catch(function (e) { drop(); render(); fail(e); });
+    }, function (e) { drop(); render(); sendOops(e, true); });
   }, 2500);
 }
 // Every 4s while linking (the code changes every 20s), every 16s once linked.
@@ -3303,9 +3303,9 @@ function gsSend() {
     if (undone) return;
     u.remove();
     api('threadReply', { account:o.account, thread_id:o.thread_id, text:text }).then(function (r) {
-      GS.sending = false; GS.draft = ''; toast('Sent to ' + ((r && r.to) || 'them'));
+      GS.sending = false; GS.draft = ''; if (!sentShows(r)) toast('Sent to ' + ((r && r.to) || 'them'));
       if (GS.open && GS.open.thread_id === o.thread_id) gsOpen(o.account, o.thread_id, o.me);
-    }).catch(function (e) { GS.sending = false; render(); fail(e); });
+    }, function (e) { GS.sending = false; render(); sendOops(e); });
   }, 5000);
 }
 
@@ -3615,6 +3615,14 @@ function afterChange(msg) {
   var l = pileList(S.view); if (!l.some(function (g) { return g.id === S.open; })) { S.open = l.length ? l[0].id : null; if (!S.open) S.phoneOpen = false; }
   S.busy = ''; render(); if (msg) toast(msg);
 }
+// After Send (29 Dec 2026): never say "Did not send" when it may have gone, or he sends it twice.
+function sayLong(msg, bad) { toast(msg, bad); clearTimeout(toast.t); toast.t = setTimeout(function () { document.getElementById('toast').className = 'toast'; }, 9000); }
+function sendOops(e, wa) {
+  if (/^(AbortError|TypeError|SyntaxError)$/.test(e.name)) sayLong(wa ? 'Lost the connection, so it may have gone. Check the chat before you send it again.' : 'Lost the connection, so it may have gone. Press Send again in the next 10 minutes: it will not go twice.', true);
+  else if (/may have gone|still sending/.test(e.message)) sayLong(e.message, true);
+  else sayLong('Did not send: ' + e.message, true);
+}
+function sentShows(r) { if (!r || r.ticked !== false) return false; sayLong('Sent. It may still show here for a bit. Do not send it again.'); return true; }
 function fail(e) { S.busy = ''; render(); toast(e.message, true); }
 // ---- Undo (Owen, 9 Nov: "I would like to be able to use Ctrl+Z to undo something"). Cmd+Z or Ctrl+Z takes back the
 // last thing done here: read, done with, binned, moved, sorted. Goes back as far as the last 20 things.
@@ -3697,7 +3705,7 @@ function nmSend(draft) {
   u.innerHTML = '<span>' + (n.fwd ? 'Forwarding' : 'Sending') + ' from <b>' + esc(ACCOUNTS[n.from].label) + '</b> to <b>' + esc(n.to) + '</b>…</span><button class="btn sm">Undo</button>';
   u.querySelector('button').onclick = function () { undone = true; u.remove(); S.nm = n; nmSave(); go('compose'); toast('Not sent'); };
   document.body.appendChild(u); S.nm = { from:n.from, to:'', cc:'', bcc:'', subject:'', text:'' }; nmSave(); go('board');
-  setTimeout(function () { if (undone) return; u.remove(); api(op, Object.assign({ account:n.from }, n, extra)).then(function (r) { if (n.fwd) toast('Forwarded' + (r.files ? ' with ' + r.files + ' attachment' + (r.files > 1 ? 's' : '') : '')); offerWatch(r.account || n.from, r.threadId, n.to, n.subject, n.text); }).catch(function (e) { S.nm = n; nmSave(); go('compose'); toast('Did not send: ' + e.message, true); }); }, 5000);
+  setTimeout(function () { if (undone) return; u.remove(); api(op, Object.assign({ account:n.from }, n, extra)).then(function (r) { if (n.fwd) toast('Forwarded' + (r.files ? ' with ' + r.files + ' attachment' + (r.files > 1 ? 's' : '') : '')); offerWatch(r.account || n.from, r.threadId, n.to, n.subject, n.text); }, function (e) { S.nm = n; nmSave(); go('compose'); sendOops(e); }); }, 5000);
 }
 // After any send: keep on top of it (Owen, 9 Nov). Comes back in Chase on the day if they haven't answered.
 function offerWatch(account, threadId, to, subject, text) {
@@ -3724,8 +3732,8 @@ function sendD() {
   document.body.appendChild(u);
   setTimeout(function () {
     if (undone) return; u.remove();
-    api('sendReply', { id:e.id, text:text, cc:cc.cc || '', bcc:cc.bcc || '' }).then(function () { e.draft_text = text; delete S.drafts[g.id]; delete S.cc[g.id]; offerWatch(e.account || 'personal', String(e.id).replace(/^(chase|promise|owed):/, '').replace(/^[a-z]+:/, ''), e.kind === 'in' ? e.from_email : e.to_email, /^re:/i.test(e.subject || '') ? e.subject : 'Re: ' + (e.subject || ''), text); })
-      .catch(function (err) { setStatus([e.id], 'open'); S.drafts[g.id] = text; render(); toast('Did not send: ' + err.message, true); });
+    api('sendReply', { id:e.id, text:text, cc:cc.cc || '', bcc:cc.bcc || '' }).then(function (r) { sentShows(r); e.draft_text = text; delete S.drafts[g.id]; delete S.cc[g.id]; offerWatch(e.account || 'personal', String(e.id).replace(/^(chase|promise|owed):/, '').replace(/^[a-z]+:/, ''), e.kind === 'in' ? e.from_email : e.to_email, /^re:/i.test(e.subject || '') ? e.subject : 'Re: ' + (e.subject || ''), text); },
+      function (err) { setStatus([e.id], 'open'); S.drafts[g.id] = text; render(); sendOops(err, e.account === 'whatsapp'); });
   }, 5000);
 }
 function startReply() { var g = current(); if (!g) return; S.composing = S.composing || {}; S.composing[g.id] = true; if (S.drafts[g.id] == null) S.drafts[g.id] = ''; render(); var t = document.getElementById('draft'); if (t) t.focus(); }
