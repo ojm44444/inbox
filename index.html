@@ -3080,7 +3080,7 @@ function sortSeg() {
   var b = function (v, l) { return '<button class="' + (TV.sort === v ? 'on' : '') + '" onclick="tvSort(\'' + js(v) + '\')">' + l + '</button>'; };
   return '<span class="seg">' + b('priority', 'Priority') + b('date', 'By date') + b('newest', 'Newest') + '</span>';
 }
-function priorityNote() { return TP.data ? '<div class="l3" style="margin:6px 0">Ranked by AI from your calendar, dates and who is waiting, ' + (TP.data.at ? ago(TP.data.at) + ' ago' : '') + '. <button class="btn sm ghost" onclick="tpLoad(true)">' + (TP.busy ? 'Ranking…' : 'Rank again') + '</button></div>' : ''; }
+function priorityNote() { return TP.data ? '<div class="l3" style="margin:6px 0">In order: money and dates first, then the newest, ' + (TP.data.at ? ago(TP.data.at) + ' ago' : '') + '. <button class="btn sm ghost" onclick="tpLoad(true)">' + (TP.busy ? 'Ranking…' : 'Rank again') + '</button></div>' : ''; }
 function tvSort(v) { TV.sort = v; try { localStorage.setItem('inbox-tvsort2', JSON.stringify(v)); } catch (e) {} render(); }
 function ymd(d) { return d.toLocaleDateString('en-CA', { timeZone:'Europe/London' }); }
 function dayAdd(n) { var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d; }
