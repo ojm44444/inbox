@@ -2277,8 +2277,9 @@ function waMerge(id, msgs) {
   return (msgs || []).concat(p);
 }
 function waHist(id) { api('waHistory', { chat:id, limit:WA.lim[id] || 80 }).then(function (r) { WA.hist[id] = waMerge(id, r.messages); render(); var b = document.querySelector('.slmsgs'); if (b) b.scrollTop = b.scrollHeight; }).catch(function () {}); }
+WA.draft = {}; // what he has typed, by chat: a redraw used to wipe it
 function waSendIt() {
-  var t = document.getElementById('waText'), id = WA.chat; if (!t || !t.value.trim() || !id) return; var text = t.value.trim(); t.value = '';
+  var t = document.getElementById('waText'), id = WA.chat; if (!t || !t.value.trim() || !id) return; var text = t.value.trim(); t.value = ''; WA.draft[id] = '';
   // The bubble shows the instant he presses send, like WhatsApp itself.
   WA.pending = WA.pending || {};
   var msg = { from_me:true, sender:'You', text:text, ts:new Date().toISOString(), pending:true };
@@ -2291,7 +2292,7 @@ function waSendIt() {
     WA.pending[id] = (WA.pending[id] || []).filter(function (m) { return m !== msg; });
     WA.hist[id] = (WA.hist[id] || []).filter(function (m) { return m !== msg; });
   };
-  u.querySelector('button').onclick = function () { undone = true; u.remove(); drop(); var tt = document.getElementById('waText'); if (tt) tt.value = text; render(); toast('Not sent'); };
+  u.querySelector('button').onclick = function () { undone = true; u.remove(); drop(); WA.draft[id] = text; render(); toast('Not sent'); };
   document.body.appendChild(u);
   setTimeout(function () {
     if (undone) return;
@@ -2299,7 +2300,7 @@ function waSendIt() {
     api('waSend', { chat:id, text:text }).then(function () {
       toast('Sent'); msg.pending = false; var row = waRow(id); if (row) setStatus([row], 'done');
       setTimeout(function () { waHist(id); }, 4000); setTimeout(function () { waHist(id); }, 15000);
-    }, function (e) { drop(); render(); sendOops(e, true); });
+    }, function (e) { drop(); if (!WA.draft[id]) WA.draft[id] = text; render(); sendOops(e, true); });
   }, 2500);
 }
 // Every 4s while linking (the code changes every 20s), every 16s once linked.
@@ -2366,7 +2367,7 @@ function waView() {
         out += '<div class="wam' + (m.from_me ? ' me' : '') + (cont ? ' cont' : '') + (rxs.length ? ' hasrx' : '') + '" onclick="waReactOpen(event,\'' + js(m.id || '') + '\')">' + (c.is_group && !m.from_me && !cont ? '<div class="was" style="color:' + hue(m.sender) + '">' + esc(m.sender) + '</div>' : '') + '<button class="warbtn" title="React" onclick="event.stopPropagation();WA.rxFor=WA.rxFor===\'' + js(m.id || '') + '\'?null:\'' + js(m.id || '') + '\';render()">☺</button><span class="watx">' + waText(m.text) + '</span><span class="wat">' + hm(m.ts) + (m.from_me ? ' ✓✓' : '') + '</span>'
           + (rxs.length ? '<span class="warx" title="' + esc(Object.keys(rx).map(function (k) { return k + ' ' + rx[k]; }).join(', ')) + '">' + esc(rxs.join('')) + '</span>' : '')
           + (WA.rxFor === m.id ? '<div class="wapick">' + ['❤️', '👍', '😂', '😮', '😢', '🙏', '🔥'].map(function (e) { return '<button class="' + (rx.You === e ? 'on' : '') + '" onclick="event.stopPropagation();waReact(\'' + js(m.id) + '\',\'' + js(e) + '\')">' + e + '</button>'; }).join('') + '</div>' : '') + '</div>'; }); return out; })())
-    + '</div><div class="wacomp"><textarea id="waText" rows="1" placeholder="Message" onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();waSendIt()}"></textarea><button class="wasend" title="Send (Enter)" onclick="waSendIt()">' + I.send + '</button></div></section>';
+    + '</div><div class="wacomp"><textarea id="waText" rows="1" placeholder="Message" oninput="WA.draft[WA.chat]=this.value" onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();waSendIt()}">' + esc(WA.draft[WA.chat] || '') + '</textarea><button class="wasend" title="Send (Enter)" onclick="waSendIt()">' + I.send + '</button></div></section>';
   return list + det;
 }
 // Conversations waiting: the ones the sync caught, or what Slack itself says is unread.
@@ -2535,8 +2536,8 @@ function slackSend(ch, thread) {
   if (h && h.messages) h.messages.push({ ts:String(Date.now() / 1000), user:h.me, name:'You', img:'', text:t, replies:0, files:[], reactions:[], edited:false });
   ((S.data && S.data.emails) || []).forEach(function (e) { if (e.account === 'slack' && (e.id === 'slack:' + ch || e.id === 'slack:' + ch + ':' + thread)) e.status = 'done'; });
   render(); slackScroll();
-  api('slackSend', { channel:ch, text:t, thread:thread || '' }).then(function () { SL.sending = false; toast('Sent'); slackLoad.p[k] = false; slackLoad(ch, thread); })
-    .catch(function (e) { SL.sending = false; SL.draft[k] = t; if (h && h.messages) h.messages.pop(); render(); fail(e); });
+  api('slackSend', { channel:ch, text:t, thread:thread || '' }).then(function (r) { SL.sending = false; if (!sentShows(r)) toast('Sent'); slackLoad.p[k] = false; slackLoad(ch, thread); },
+    function (e) { SL.sending = false; SL.draft[k] = t; if (h && h.messages) h.messages.pop(); render(); sendOops(e, true); });
 }
 // While a Slack conversation is on screen, new messages show up by themselves.
 setInterval(function () {
@@ -3617,9 +3618,9 @@ function afterChange(msg) {
 }
 // After Send (29 Dec 2026): never say "Did not send" when it may have gone, or he sends it twice.
 function sayLong(msg, bad) { toast(msg, bad); clearTimeout(toast.t); toast.t = setTimeout(function () { document.getElementById('toast').className = 'toast'; }, 9000); }
-function sendOops(e, wa) {
-  if (/^(AbortError|TypeError|SyntaxError)$/.test(e.name)) sayLong(wa ? 'Lost the connection, so it may have gone. Check the chat before you send it again.' : 'Lost the connection, so it may have gone. Press Send again in the next 10 minutes: it will not go twice.', true);
-  else if (/may have gone|still sending/.test(e.message)) sayLong(e.message, true);
+function sendOops(e, chat) {
+  if (/^(AbortError|TypeError|SyntaxError)$/.test(e.name)) sayLong(chat ? 'Lost the connection, so it may have gone. Check the chat before you send it again.' : 'Lost the connection, so it may have gone. Look in Sent before trying again.', true);
+  else if (/may have gone|still sending|did not send/.test(e.message)) sayLong(e.message, true);
   else sayLong('Did not send: ' + e.message, true);
 }
 function sentShows(r) { if (!r || r.ticked !== false) return false; sayLong('Sent. It may still show here for a bit. Do not send it again.'); return true; }
@@ -3733,7 +3734,7 @@ function sendD() {
   setTimeout(function () {
     if (undone) return; u.remove();
     api('sendReply', { id:e.id, text:text, cc:cc.cc || '', bcc:cc.bcc || '' }).then(function (r) { sentShows(r); e.draft_text = text; delete S.drafts[g.id]; delete S.cc[g.id]; offerWatch(e.account || 'personal', String(e.id).replace(/^(chase|promise|owed):/, '').replace(/^[a-z]+:/, ''), e.kind === 'in' ? e.from_email : e.to_email, /^re:/i.test(e.subject || '') ? e.subject : 'Re: ' + (e.subject || ''), text); },
-      function (err) { setStatus([e.id], 'open'); S.drafts[g.id] = text; render(); sendOops(err, e.account === 'whatsapp'); });
+      function (err) { setStatus([e.id], 'open'); S.drafts[g.id] = text; render(); sendOops(err, e.account === 'whatsapp' || e.account === 'slack'); });
   }, 5000);
 }
 function startReply() { var g = current(); if (!g) return; S.composing = S.composing || {}; S.composing[g.id] = true; if (S.drafts[g.id] == null) S.drafts[g.id] = ''; render(); var t = document.getElementById('draft'); if (t) t.focus(); }
